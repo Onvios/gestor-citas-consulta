@@ -1,0 +1,24 @@
+.stat-card {
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.stat-card > div {
+  text-align: center;
+  width: 100%;
+}
+
+.stat-card__title {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+}
+
+.stat-card__value {
+  margin: 10px 0 0;
+  font-size: 36px;
+  color: #0f172a;
+}

@@ -1,0 +1,218 @@
+.gastos-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.gastos-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.gastos-form-card {
+  margin-bottom: 28px;
+  padding: 24px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+}
+
+.gastos-form-card h3 {
+  margin: 0 0 20px 0;
+  color: #1e293b;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.gastos-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+}
+
+.gastos-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gastos-form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gastos-form-group input,
+.gastos-form-group select,
+.gastos-form-group textarea {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.gastos-form-group input::placeholder,
+.gastos-form-group textarea::placeholder {
+  color: #cbd5e1;
+}
+
+.gastos-form-group input:focus,
+.gastos-form-group select:focus,
+.gastos-form-group textarea:focus {
+  outline: none;
+  border-color: #ec4899;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08);
+}
+
+.gastos-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.gastos-filtros {
+  padding: 20px 24px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.gastos-filtro-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 160px;
+}
+
+.gastos-filtro-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gastos-filtro-group select {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: white;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.gastos-filtro-group select:focus {
+  outline: none;
+  border-color: #ec4899;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.08);
+}
+
+.gastos-resumen-filtro {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 14px;
+  padding-bottom: 2px;
+  font-weight: 500;
+}
+
+.gastos-table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.gastos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.gastos-table thead {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.gastos-table th {
+  padding: 16px 18px;
+  text-align: left;
+  font-weight: 600;
+  color: #334155;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gastos-table td {
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #475569;
+}
+
+.gastos-table tbody tr {
+  transition: all 0.15s ease;
+}
+
+.gastos-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.gastos-acciones {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.gastos-btn-edit,
+.gastos-btn-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  color: #64748b;
+  transition: all 0.15s ease;
+  font-size: 16px;
+}
+
+.gastos-btn-edit:hover {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.gastos-btn-delete:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.gastos-empty {
+  text-align: center;
+  color: #94a3b8;
+  padding: 48px 20px;
+  font-style: italic;
+  font-size: 15px;
+}

@@ -1,0 +1,19 @@
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 40px;
+  color: #0f172a;
+}
+
+.section-header p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 16px;
+}

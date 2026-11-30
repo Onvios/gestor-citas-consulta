@@ -1,0 +1,96 @@
+.ingresos-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.privacy-box {
+  margin-bottom: 24px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.ingresos-filtros {
+  padding: 18px 20px;
+  display: flex;
+  gap: 16px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.ingresos-filtro-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 180px;
+}
+
+.ingresos-filtro-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ingresos-filtro-group select {
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: white;
+  font-size: 15px;
+}
+
+.ingresos-resumen-filtro {
+  margin-left: auto;
+  color: #475569;
+  font-size: 15px;
+  padding-bottom: 10px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.stats-grid > div {
+  width: 100%;
+}
+
+.stats-grid .card {
+  width: 100%;
+  background: white;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.ingresos-table-wrap {
+  padding: 10px 0;
+  overflow-x: auto;
+}
+
+.ingresos-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ingresos-table th,
+.ingresos-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.ingresos-table th {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.ingresos-empty {
+  text-align: center !important;
+  color: #64748b;
+  padding: 30px 20px !important;
+}
