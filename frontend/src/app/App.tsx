@@ -644,7 +644,8 @@ export default function App() {
     }
   };
 
-  const citasVisibles = currentUser && googleAutenticado
+  // Las citas se ven siempre: Google Calendar es una integración opcional, no un requisito
+  const citasVisibles = currentUser
     ? citas.filter((c) => c.usuarioId === currentUser.id)
     : [];
 
