@@ -68,6 +68,11 @@ const USERS: AuthUser[] = [
   },
 ];
 
+// ¿Venimos de autorizar Google Calendar? El backend redirige con ?google_auth=success
+function vieneDeLoginGoogle(): boolean {
+  return new URLSearchParams(window.location.search).get("google_auth") === "success";
+}
+
 export default function App() {
   const [citas, setCitas] = useState<Cita[]>([]);
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
@@ -81,11 +86,16 @@ export default function App() {
     const saved = localStorage.getItem("gestor_user");
     return saved ? (JSON.parse(saved) as User) : null;
   });
+  // Si venimos de la pantalla de Google (?google_auth=success), ya estamos conectadas.
+  // Se calcula en el valor inicial del estado, no en un useEffect, para no renderizar dos veces.
   const [googleAutenticado, setGoogleAutenticado] = useState<boolean>(() => {
+    if (vieneDeLoginGoogle()) return true;
     const saved = localStorage.getItem("gestor_google_auth");
     return saved ? JSON.parse(saved) : false;
   });
-  const [googleAuthNotification, setGoogleAuthNotification] = useState<string | null>(null);
+  const [googleAuthNotification, setGoogleAuthNotification] = useState<string | null>(() =>
+    vieneDeLoginGoogle() ? "✓ ¡Conectado exitosamente con Google Calendar!" : null
+  );
   const [openMetodoPagoModal, setOpenMetodoPagoModal] = useState(false);
   const [citaParaMetodoPago, setCitaParaMetodoPago] = useState<Cita | null>(null);
 
@@ -94,33 +104,21 @@ export default function App() {
     localStorage.setItem("gestor_google_auth", JSON.stringify(googleAutenticado));
   }, [googleAutenticado]);
 
-  // Verificar si viene de autenticación con Google
+  // Al volver de Google: guardar email y nombre, programar el cierre de la notificación
+  // y limpiar la URL. El estado ya se ha inicializado arriba; aquí solo hay efectos externos.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("google_auth") === "success") {
-      // Guardar email y nombre si vienen en los parámetros
-      const email = params.get("email");
-      const name = params.get("name");
-      
-      // Actualizar estado de autenticación
-      setGoogleAutenticado(true);
-      
-      // Guardar en localStorage
-      if (email) localStorage.setItem("gestor_google_email", email);
-      if (name) localStorage.setItem("gestor_google_name", name);
-      localStorage.setItem("gestor_google_auth", JSON.stringify(true));
-      
-      // Mostrar notificación
-      setGoogleAuthNotification("✓ ¡Conectado exitosamente con Google Calendar!");
-      
-      // Limpiar la notificación después de 2 segundos
-      setTimeout(() => {
-        setGoogleAuthNotification(null);
-      }, 2000);
+    if (params.get("google_auth") !== "success") return;
 
-      // Limpiar la URL (sin el ? query string)
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
+    const email = params.get("email");
+    const name = params.get("name");
+    if (email) localStorage.setItem("gestor_google_email", email);
+    if (name) localStorage.setItem("gestor_google_name", name);
+
+    // setState dentro de un callback (no síncrono en el efecto): permitido
+    setTimeout(() => setGoogleAuthNotification(null), 2000);
+
+    window.history.replaceState({}, document.title, window.location.pathname);
   }, []);
 
   // Verificar autenticación de Google con el backend cuando el usuario inicia sesión
@@ -725,6 +723,9 @@ export default function App() {
       />
 
       <TarifaModal
+        // Una key distinta por cada apertura hace que React cree el modal de cero,
+        // con el formulario de la tarifa correcta, sin necesitar un useEffect.
+        key={openTarifaModal ? (tarifaEditando?.id ?? "nueva") : "cerrado"}
         open={openTarifaModal}
         onClose={cerrarTarifaModal}
         onCreate={crearTarifa}

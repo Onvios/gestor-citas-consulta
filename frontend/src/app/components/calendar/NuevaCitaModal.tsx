@@ -81,7 +81,6 @@ export default function NuevaCitaModal({
 
   // Resetear userChanges cuando cambia la cita que se está editando
   // Necesario para que el formulario muestre datos actualizados al cambiar de cita
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (citaEditando?.id !== prevCitaIdRef.current) {
       setUserChanges({});

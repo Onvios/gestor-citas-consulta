@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import type { Tarifa } from "../../types";
 import Button from "../common/Button";
@@ -19,22 +19,17 @@ export default function TarifaModal({
   onUpdate,
   tarifaEditando,
 }: Props) {
-  const initialFormData = useMemo(() => {
-    if (tarifaEditando) {
-      return {
-        nombre: tarifaEditando.nombre,
-        precio: tarifaEditando.precio,
-        duracion: tarifaEditando.duracion,
-      };
-    }
-    return { nombre: "", precio: 0, duracion: 60 };
-  }, [tarifaEditando]);
-
-  const [formData, setFormData] = useState(initialFormData);
-
-  useEffect(() => {
-    setFormData(initialFormData);
-  }, [initialFormData]);
+  // El valor inicial se calcula una vez al montar. Cuando cambia la tarifa a editar,
+  // el padre cambia la key del modal y React lo vuelve a montar con estos datos.
+  const [formData, setFormData] = useState(() =>
+    tarifaEditando
+      ? {
+          nombre: tarifaEditando.nombre,
+          precio: tarifaEditando.precio,
+          duracion: tarifaEditando.duracion,
+        }
+      : { nombre: "", precio: 0, duracion: 60 }
+  );
 
   const handleSubmit = () => {
     if (!formData.nombre.trim()) return;
