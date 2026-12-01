@@ -30,14 +30,8 @@ interface GastoFormData {
   irpf: string;
 }
 
-export default function GastosPage({ usuarioId }: GastosPageProps) {
-  const [gastos, setGastos] = useState<Gasto[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [yearFilter, setYearFilter] = useState("all");
-  const [monthFilter, setMonthFilter] = useState("all");
-  const [showForm, setShowForm] = useState(false);
-  const [editingGasto, setEditingGasto] = useState<Gasto | null>(null);
-  const [formData, setFormData] = useState<GastoFormData>({
+function formularioVacio(): GastoFormData {
+  return {
     concepto: "",
     monto: "",
     metodoPago: "efectivo",
@@ -46,23 +40,48 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
     nif: "",
     iva: "",
     irpf: "",
-  });
+  };
+}
 
-  const cargarGastos = async () => {
+export default function GastosPage({ usuarioId }: GastosPageProps) {
+  const [gastos, setGastos] = useState<Gasto[]>([]);
+  // Usuaria cuyos gastos ya se han cargado. "loading" se deriva de aquí en vez de ser otro estado.
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
+  const loading = cargadoPara !== usuarioId;
+  const [yearFilter, setYearFilter] = useState("all");
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [showForm, setShowForm] = useState(false);
+  const [editingGasto, setEditingGasto] = useState<Gasto | null>(null);
+  const [formData, setFormData] = useState<GastoFormData>(formularioVacio);
+
+  // Carga inicial y cada vez que cambia la usuaria.
+  // "cancelado" evita una condición de carrera: si se cambia de usuaria antes de que
+  // llegue la respuesta anterior, esa respuesta se ignora en vez de pisar los datos nuevos.
+  React.useEffect(() => {
+    let cancelado = false;
+    obtenerGastos(usuarioId)
+      .then((data) => {
+        if (!cancelado) setGastos(data);
+      })
+      .catch((error) => {
+        if (!cancelado) alert("Error al cargar los gastos: " + (error instanceof Error ? error.message : String(error)));
+      })
+      .finally(() => {
+        if (!cancelado) setCargadoPara(usuarioId);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [usuarioId]);
+
+  // Recarga tras crear, editar o borrar (fuera de un efecto, así que no hay problema)
+  const recargarGastos = async () => {
     try {
-      setLoading(true);
-      const data = await obtenerGastos(usuarioId);
-      setGastos(data);
+      setGastos(await obtenerGastos(usuarioId));
     } catch (error) {
       alert("Error al cargar los gastos: " + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setLoading(false);
     }
   };
-
-  React.useEffect(() => {
-    cargarGastos();
-  }, [usuarioId]);
 
   const years = useMemo(() => {
     const uniqueYears = Array.from(
@@ -140,16 +159,10 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
         await crearGasto(datosGasto);
       }
 
-      setFormData({
-        concepto: "",
-        monto: "",
-        metodoPago: "efectivo",
-        fecha: new Date().toISOString().slice(0, 10),
-        notas: "",
-      });
+      setFormData(formularioVacio());
       setEditingGasto(null);
       setShowForm(false);
-      await cargarGastos();
+      await recargarGastos();
     } catch (error) {
       alert("Error al guardar el gasto: " + (error instanceof Error ? error.message : String(error)));
     }
@@ -174,7 +187,7 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
     if (confirm("¿Estás seguro de que quieres eliminar este gasto?")) {
       try {
         await eliminarGasto(id);
-        await cargarGastos();
+        await recargarGastos();
       } catch (error) {
         alert("Error al eliminar el gasto: " + (error instanceof Error ? error.message : String(error)));
       }
@@ -184,13 +197,7 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
   const handleCancel = () => {
     setShowForm(false);
     setEditingGasto(null);
-    setFormData({
-      concepto: "",
-      monto: "",
-      metodoPago: "efectivo",
-      fecha: new Date().toISOString().slice(0, 10),
-      notas: "",
-    });
+    setFormData(formularioVacio());
   };
 
   const exportarExcel = () => {

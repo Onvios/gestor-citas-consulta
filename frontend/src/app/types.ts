@@ -1,5 +1,7 @@
 export type EstadoCita = "realizadas" | "cancelada" | "pendiente";
-export type MetodoPago = "efectivo" | "tarjeta" | "sin pagar";
+// Forma en que se ha pagado algo. Un gasto siempre está pagado; una cita puede no estarlo.
+export type FormaDePago = "efectivo" | "tarjeta";
+export type MetodoPago = FormaDePago | "sin pagar";
 
 export interface Tarifa {
   id: number;
@@ -43,10 +45,10 @@ export interface Gasto {
   usuarioId: string;
   concepto: string;
   monto: number;
-  metodoPago: MetodoPago;
+  metodoPago: FormaDePago;
   fecha: string;
   notas?: string;
-  nif?: string;
+  nif?: string | null; // la API devuelve null cuando no hay NIF
   iva?: number;
   irpf?: number;
 }
