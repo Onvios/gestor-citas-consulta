@@ -42,6 +42,14 @@ function convertFechaToMySQL(fechaISO) {
     return fechaISO.replace('T', ' ');
 }
 
+// Función auxiliar para pasar un Date a texto MySQL en hora local: "2026-12-31 23:59:59"
+// (no usamos toISOString porque devuelve la hora en UTC)
+function fechaLocalToMySQL(fecha) {
+    const dosCifras = (n) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${dosCifras(fecha.getMonth() + 1)}-${dosCifras(fecha.getDate())} ` +
+           `${dosCifras(fecha.getHours())}:${dosCifras(fecha.getMinutes())}:${dosCifras(fecha.getSeconds())}`;
+}
+
 // Función auxiliar para encontrar tarifa similar en la BD
 async function encontrarTarifa(connection, nombreBuscado, tarifaDefault) {
     if (!nombreBuscado || nombreBuscado.trim() === '') {
@@ -800,6 +808,13 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
             }
         }
 
+        // Protección: si Google no devuelve ningún evento, no borramos nada.
+        // Es más probable un fallo (cuenta o calendario equivocado) que una agenda
+        // totalmente vacía desde el 1 de enero.
+        if (eventos.length === 0) {
+            return res.json({ cambiosActualizados: 0, citasEliminadas: 0 });
+        }
+
         const connection = await pool.getConnection();
         
         // Obtener tarifas por defecto
@@ -810,12 +825,16 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
         let citasEliminadas = 0;
 
         const eventosIds = eventos.map(e => e.id);
+        // Solo podemos dar por borrada en Google una cita que esté dentro del rango
+        // que le hemos pedido. Lo que queda fuera no lo hemos mirado, así que no se toca.
         const [citasEnBD] = await connection.query(
-            'SELECT id, googleEventId, estado FROM citas WHERE usuarioId = ? AND googleEventId IS NOT NULL',
-            [usuarioId]
+            `SELECT id, googleEventId, estado FROM citas
+             WHERE usuarioId = ? AND googleEventId IS NOT NULL
+               AND fechaHora BETWEEN ? AND ?`,
+            [usuarioId, fechaLocalToMySQL(fechaInicio), fechaLocalToMySQL(fechaFin)]
         );
 
-        // Eliminar citas que no están en Google Calendar (incluso si están realizadas)
+        // Eliminar las citas del rango que ya no están en Google Calendar
         for (const cita of citasEnBD) {
             if (!eventosIds.includes(cita.googleEventId)) {
                 await connection.query('DELETE FROM citas WHERE id = ?', [cita.id]);
