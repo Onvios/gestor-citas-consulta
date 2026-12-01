@@ -12,6 +12,7 @@ interface Props {
   onDeleteTarifa: (id: number) => void;
   onOpenTarifaModal: () => void;
   onEditTarifa: (tarifa: Tarifa) => void;
+  googleDisponible?: boolean; // el servidor tiene Google Calendar configurado
   googleAutenticado?: boolean;
   googleEmail?: string;
   usuarioId?: string;
@@ -23,6 +24,7 @@ export default function AjustesPage({
   onDeleteTarifa,
   onOpenTarifaModal,
   onEditTarifa,
+  googleDisponible = false,
   googleAutenticado = false,
   googleEmail,
   usuarioId,
@@ -50,37 +52,40 @@ export default function AjustesPage({
         action={<Button onClick={onOpenTarifaModal}>Nueva Tarifa</Button>}
       />
 
-      <Card>
-        <div className="ajustes-block">
-          <h3>Google Calendar</h3>
-          {googleAutenticado ? (
-            <div>
-              <p>✓ Conectado exitosamente con Google Calendar</p>
-              <p style={{ margin: "10px 0", fontWeight: "bold" }}>
-                📧 {googleEmail}
-              </p>
-              <p>Las citas se sincronizarán automáticamente.</p>
-            </div>
-          ) : (
-            <p>Conecta tu cuenta de Google Calendar para sincronizar las citas automáticamente</p>
-          )}
-          {!googleAutenticado ? (
-            <Button
-              onClick={handleConectarGoogle}
-              className="btn-google"
-            >
-              <Calendar size={18} /> Conectar con Google Calendar
-            </Button>
-          ) : (
-            <Button
-              onClick={handleDesconectarGoogle}
-              variant="secondary"
-            >
-              Desconectar de Google Calendar
-            </Button>
-          )}
-        </div>
-      </Card>
+      {/* La tarjeta de Google solo aparece si el servidor lo tiene configurado */}
+      {googleDisponible && (
+        <Card>
+          <div className="ajustes-block">
+            <h3>Google Calendar</h3>
+            {googleAutenticado ? (
+              <div>
+                <p>✓ Conectado exitosamente con Google Calendar</p>
+                <p style={{ margin: "10px 0", fontWeight: "bold" }}>
+                  📧 {googleEmail}
+                </p>
+                <p>Las citas se sincronizarán automáticamente.</p>
+              </div>
+            ) : (
+              <p>Conecta tu cuenta de Google Calendar para sincronizar las citas automáticamente</p>
+            )}
+            {!googleAutenticado ? (
+              <Button
+                onClick={handleConectarGoogle}
+                className="btn-google"
+              >
+                <Calendar size={18} /> Conectar con Google Calendar
+              </Button>
+            ) : (
+              <Button
+                onClick={handleDesconectarGoogle}
+                variant="secondary"
+              >
+                Desconectar de Google Calendar
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="ajustes-block">

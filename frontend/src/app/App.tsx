@@ -29,6 +29,7 @@ import {
   type CitaAPI,
   type PacienteAPI,
   type TarifaAPI,
+  obtenerConfig,
 } from "./utils/citasApi";
 import {
   sincronizarCitaAGoogle,
@@ -93,6 +94,11 @@ export default function App() {
     const saved = localStorage.getItem("gestor_google_auth");
     return saved ? JSON.parse(saved) : false;
   });
+  // ¿Tiene el servidor Google Calendar configurado? Hasta que responda, asumimos que no,
+  // para no enseñar nunca botones que no funcionarían.
+  const [googleDisponible, setGoogleDisponible] = useState(false);
+  // Google solo se usa si el servidor lo permite Y la usuaria ha conectado su cuenta
+  const googleActivo = googleDisponible && googleAutenticado;
   const [googleAuthNotification, setGoogleAuthNotification] = useState<string | null>(() =>
     vieneDeLoginGoogle() ? "✓ ¡Conectado exitosamente con Google Calendar!" : null
   );
@@ -121,10 +127,17 @@ export default function App() {
     window.history.replaceState({}, document.title, window.location.pathname);
   }, []);
 
+  // Preguntar al servidor qué integraciones tiene activas
+  useEffect(() => {
+    obtenerConfig()
+      .then((config) => setGoogleDisponible(config.googleCalendar))
+      .catch((error) => console.warn("No se pudo leer la configuración del servidor:", error));
+  }, []);
+
   // Verificar autenticación de Google con el backend cuando el usuario inicia sesión
   useEffect(() => {
     const verificarGoogle = async () => {
-      if (currentUser) {
+      if (currentUser && googleDisponible) {
         try {
           const esAutenticado = await verificarAutenticacionGoogle(currentUser.id);
           if (esAutenticado && !googleAutenticado) {
@@ -139,7 +152,7 @@ export default function App() {
     };
 
     verificarGoogle();
-  }, [currentUser, googleAutenticado]);
+  }, [currentUser, googleAutenticado, googleDisponible]);
 
   // Cargar datos del backend al montarse la app
   useEffect(() => {
@@ -284,7 +297,7 @@ export default function App() {
       setCitas((prev) => [...prev, citaCreada]);
 
       // Sincronizar con Google Calendar si está autenticado
-      if (googleAutenticado) {
+      if (googleActivo) {
         try {
           await sincronizarCitaAGoogle(nuevaCita.usuarioId, String(response.id), citaCreada);
           setGoogleAuthNotification("✓ Cita sincronizada a Google Calendar");
@@ -347,7 +360,7 @@ export default function App() {
       });
 
       // Sincronizar con Google Calendar SI ESTA AUTENTICADO Y TIENE ID DE GOOGLE
-      if (googleAutenticado && citaActualizada.googleEventId) {
+      if (googleActivo && citaActualizada.googleEventId) {
         try {
           await actualizarCitaEnGoogle(citaActualizada.usuarioId, citaActualizada.googleEventId, citaActualizadaLocal);
           console.log("✓ Cita sincronizada a Google Calendar");
@@ -379,7 +392,7 @@ export default function App() {
       const cita = citas.find(c => c.id === id);
 
       // Eliminar de Google Calendar si está autenticado y tiene ID de Google
-      if (googleAutenticado && cita && cita.googleEventId) {
+      if (googleActivo && cita && cita.googleEventId) {
         try {
           await eliminarCitaDeGoogle(cita.usuarioId, cita.googleEventId);
           console.log("✓ Cita eliminada de Google Calendar");
@@ -684,7 +697,8 @@ export default function App() {
                 onCancelCita={marcarCitaComoCancelada}
                 onImportarEventos={importarEventos}
                 onSincronizarCambios={sincronizarCambios}
-                googleAutenticado={googleAutenticado}
+                googleDisponible={googleDisponible}
+                googleAutenticado={googleActivo}
               />
             }
           />
@@ -699,7 +713,8 @@ export default function App() {
                 onDeleteTarifa={eliminarTarifa}
                 onOpenTarifaModal={abrirCrearTarifaModal}
                 onEditTarifa={abrirEditarTarifaModal}
-                googleAutenticado={googleAutenticado}
+                googleDisponible={googleDisponible}
+                googleAutenticado={googleActivo}
                 googleEmail={localStorage.getItem("gestor_google_email") || undefined}
                 usuarioId={currentUser?.id}
                 onGoogleDisconnect={desconectarGoogle}

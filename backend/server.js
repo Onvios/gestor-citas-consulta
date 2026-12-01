@@ -6,6 +6,9 @@ require('dotenv').config();
 const googleCalendar = require('./google-calendar');
 const app = express();
 
+// Google Calendar es opcional: solo se activa si el .env tiene las dos credenciales
+const googleConfigurado = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 app.use(cors());
 app.use(express.json());
 
@@ -363,7 +366,22 @@ app.delete('/api/pacientes/:id', async (req, res) => {
     }
 });
 
+// CONFIGURACIÓN PÚBLICA
+// Lo que el frontend necesita saber del servidor (nunca secretos, solo si algo está activo)
+app.get('/api/config', (req, res) => {
+    res.json({ googleCalendar: googleConfigurado });
+});
+
 // GOOGLE CALENDAR
+// Si Google no está configurado, todas las rutas /api/google/* responden 503
+// con un mensaje claro en vez de llevar a una página de error de Google.
+app.use('/api/google', (req, res, next) => {
+    if (!googleConfigurado) {
+        return res.status(503).json({ error: 'Google Calendar no está configurado en este servidor' });
+    }
+    next();
+});
+
 app.get('/api/google/auth-url', (req, res) => {
     try {
         const authUrl = googleCalendar.getAuthUrl();
@@ -998,6 +1016,11 @@ app.listen(PORT, () => {
     console.log('✓ Base de datos: gestor_citas');
     runMigrations();
     
+    if (!googleConfigurado) {
+        console.log('ℹ️ Google Calendar no configurado: la app funciona sin sincronización\n');
+        return;
+    }
+
     // Load Google Calendar tokens from database asincronously
     (async () => {
         try {
