@@ -89,6 +89,14 @@ function leerUsuario(req, res, next) {
     next();
 }
 
+// Middleware: corta la petición con 401 si no hay sesión válida
+function requireAuth(req, res, next) {
+    if (!req.user) {
+        return res.status(401).json({ error: 'No has iniciado sesión' });
+    }
+    next();
+}
+
 module.exports = {
     hashearPassword,
     verificarPassword,
@@ -96,4 +104,5 @@ module.exports = {
     ponerCookieSesion,
     borrarCookieSesion,
     leerUsuario,
+    requireAuth,
 };

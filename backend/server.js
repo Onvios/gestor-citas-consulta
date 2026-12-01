@@ -91,289 +91,7 @@ async function encontrarTarifa(connection, nombreBuscado, tarifaDefault) {
     return tarifaDefault;
 }
 
-// CITAS
-app.get('/api/citas', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        
-        // Marcar automáticamente como realizadas las citas que han pasado
-        const ahora = new Date();
-        const fechaHoyISO = ahora.toISOString().split('T')[0]; // YYYY-MM-DD
-        const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' + 
-                           ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                           ahora.getSeconds().toString().padStart(2, '0');
-        
-        await connection.query(
-            `UPDATE citas 
-             SET estado = 'realizadas' 
-             WHERE estado != 'realizadas' 
-             AND fechaHora < CONCAT(?, ' ', ?)`,
-            [fechaHoyISO, horaActual]
-        );
-        
-        const [citas] = await connection.query('SELECT *, DATE_FORMAT(fechaHora, "%Y-%m-%dT%H:%i:%s") as fechaHora FROM citas');
-        connection.release();
-        res.json(citas);
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.post('/api/citas', async (req, res) => {
-    try {
-        const { usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago } = req.body;
-        if (!usuarioId || !identificador || !fechaHora) {
-            return res.status(400).json({ error: 'usuarioId, identificador y fechaHora son requeridos' });
-        }
-
-        const fechaHoraFormato = convertFechaToMySQL(fechaHora);
-        const connection = await pool.getConnection();
-        await connection.beginTransaction();
-
-        try {
-            let finalPacienteId = pacienteId;
-
-            if (!pacienteId && identificador) {
-                try {
-                    const [existente] = await connection.query(
-                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
-                        [usuarioId, identificador]
-                    );
-
-                    if (existente && existente.length > 0) {
-                        finalPacienteId = existente[0].id;
-                    } else {
-                        const [resultPaciente] = await connection.query(
-                            'INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)',
-                            [usuarioId, identificador]
-                        );
-                        finalPacienteId = resultPaciente.insertId;
-                    }
-                } catch (error) {
-                    if (error.code !== 'ER_DUP_ENTRY') throw error;
-                    const [existente] = await connection.query(
-                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
-                        [usuarioId, identificador]
-                    );
-                    if (existente && existente.length > 0) finalPacienteId = existente[0].id;
-                }
-            }
-
-            const [result] = await connection.query(
-                'INSERT INTO citas (usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPago || 'efectivo']
-            );
-
-            const ahora = new Date();
-            const fechaHoyISO = ahora.toISOString().split('T')[0];
-            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
-                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                               ahora.getSeconds().toString().padStart(2, '0');
-
-            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
-                await connection.query('UPDATE citas SET estado = ? WHERE id = ?', ['realizadas', result.insertId]);
-            }
-
-            await connection.commit();
-            connection.release();
-            res.status(201).json({ message: 'Cita creada exitosamente', id: result.insertId });
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.put('/api/citas/:id', async (req, res) => {
-    try {
-        const { usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago } = req.body;
-        const fechaHoraFormato = convertFechaToMySQL(fechaHora);
-        const connection = await pool.getConnection();
-        await connection.beginTransaction();
-
-        try {
-            let finalPacienteId = pacienteId;
-
-            if (!pacienteId && identificador && usuarioId) {
-                try {
-                    const [existente] = await connection.query(
-                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
-                        [usuarioId, identificador]
-                    );
-
-                    if (existente && existente.length > 0) {
-                        finalPacienteId = existente[0].id;
-                    } else {
-                        const [resultPaciente] = await connection.query(
-                            'INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)',
-                            [usuarioId, identificador]
-                        );
-                        finalPacienteId = resultPaciente.insertId;
-                    }
-                } catch (error) {
-                    if (error.code !== 'ER_DUP_ENTRY') throw error;
-                    const [existente] = await connection.query(
-                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
-                        [usuarioId, identificador]
-                    );
-                    if (existente && existente.length > 0) finalPacienteId = existente[0].id;
-                }
-            }
-
-            let estadoFinal = estado;
-            const ahora = new Date();
-            const fechaHoyISO = ahora.toISOString().split('T')[0];
-            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
-                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                               ahora.getSeconds().toString().padStart(2, '0');
-
-            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
-                estadoFinal = 'realizadas';
-            }
-
-            await connection.query(
-                'UPDATE citas SET pacienteId=?, identificador=?, tarifa=?, precio=?, duracion=?, ubicacion=?, sede=?, notas=?, fechaHora=?, estado=?, metodoPago=? WHERE id=?',
-                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoFinal, metodoPago || 'efectivo', req.params.id]
-            );
-
-            await connection.commit();
-            connection.release();
-            res.json({ message: 'Cita actualizada exitosamente' });
-        } catch (error) {
-            await connection.rollback();
-            connection.release();
-            throw error;
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.delete('/api/citas/:id', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        await connection.query('DELETE FROM citas WHERE id=?', [req.params.id]);
-        connection.release();
-        res.json({ message: 'Cita eliminada exitosamente' });
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-// TARIFAS
-app.get('/api/tarifas', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        const [tarifas] = await connection.query('SELECT * FROM tarifas');
-        connection.release();
-        res.json(tarifas);
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.post('/api/tarifas', async (req, res) => {
-    try {
-        const { nombre, precio, duracion } = req.body;
-        const connection = await pool.getConnection();
-        const [result] = await connection.query('INSERT INTO tarifas (nombre, precio, duracion) VALUES (?, ?, ?)', [nombre, precio, duracion]);
-        connection.release();
-        res.status(201).json({ message: 'Tarifa creada exitosamente', id: result.insertId });
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.put('/api/tarifas/:id', async (req, res) => {
-    try {
-        const { nombre, precio, duracion } = req.body;
-        const connection = await pool.getConnection();
-        await connection.query('UPDATE tarifas SET nombre=?, precio=?, duracion=? WHERE id=?', [nombre, precio, duracion, req.params.id]);
-        connection.release();
-        res.json({ message: 'Tarifa actualizada exitosamente' });
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.delete('/api/tarifas/:id', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        await connection.query('DELETE FROM tarifas WHERE id=?', [req.params.id]);
-        connection.release();
-        res.json({ message: 'Tarifa eliminada exitosamente' });
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-// PACIENTES
-app.get('/api/pacientes', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        const [pacientes] = await connection.query('SELECT * FROM pacientes');
-        connection.release();
-        res.json(pacientes);
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.get('/api/pacientes/:usuarioId', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        const [pacientes] = await connection.query('SELECT * FROM pacientes WHERE usuarioId = ?', [req.params.usuarioId]);
-        connection.release();
-        res.json(pacientes);
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.post('/api/pacientes', async (req, res) => {
-    try {
-        const { usuarioId, identificador } = req.body;
-        if (!usuarioId || !identificador) {
-            return res.status(400).json({ error: 'usuarioId e identificador son requeridos' });
-        }
-
-        const connection = await pool.getConnection();
-        const [result] = await connection.query('INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)', [usuarioId, identificador]);
-        connection.release();
-        res.status(201).json({ message: 'Paciente creado exitosamente', id: result.insertId });
-    } catch (error) {
-        if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ error: 'Este paciente ya existe para este usuario' });
-        }
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-app.delete('/api/pacientes/:id', async (req, res) => {
-    try {
-        const connection = await pool.getConnection();
-        await connection.query('DELETE FROM pacientes WHERE id=?', [req.params.id]);
-        connection.release();
-        res.json({ message: 'Paciente eliminado exitosamente' });
-    } catch (error) {
-        console.error('Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
+// ==================== RUTAS PÚBLICAS (sin sesión) ====================
 
 // AUTENTICACIÓN
 // Lo que se devuelve al frontend de un usuario (nunca el passwordHash)
@@ -445,6 +163,332 @@ app.get('/api/config', (req, res) => {
     res.json({ googleCalendar: googleConfigurado });
 });
 
+// ==================== A PARTIR DE AQUÍ, TODO REQUIERE SESIÓN ====================
+// Express aplica los middlewares en orden: las rutas de arriba no pasan por aquí,
+// todas las de abajo sí. Una ruta nueva añadida debajo queda protegida por defecto.
+// En las rutas protegidas el usuario sale SIEMPRE de la sesión (req.user.id),
+// nunca de un usuarioId que mande el cliente.
+app.use('/api', auth.requireAuth);
+
+// CITAS
+app.get('/api/citas', async (req, res) => {
+    try {
+        const connection = await pool.getConnection();
+        
+        // Marcar automáticamente como realizadas las citas que han pasado
+        const ahora = new Date();
+        const fechaHoyISO = ahora.toISOString().split('T')[0]; // YYYY-MM-DD
+        const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' + 
+                           ahora.getMinutes().toString().padStart(2, '0') + ':' +
+                           ahora.getSeconds().toString().padStart(2, '0');
+        
+        await connection.query(
+            `UPDATE citas 
+             SET estado = 'realizadas' 
+             WHERE estado != 'realizadas' 
+             AND fechaHora < CONCAT(?, ' ', ?)`,
+            [fechaHoyISO, horaActual]
+        );
+        
+        const [citas] = await connection.query(
+            'SELECT *, DATE_FORMAT(fechaHora, "%Y-%m-%dT%H:%i:%s") as fechaHora FROM citas WHERE usuarioId = ?',
+            [req.user.id]
+        );
+        connection.release();
+        res.json(citas);
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.post('/api/citas', async (req, res) => {
+    try {
+        const { pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago } = req.body;
+        const usuarioId = req.user.id;
+        if (!identificador || !fechaHora) {
+            return res.status(400).json({ error: 'identificador y fechaHora son requeridos' });
+        }
+
+        const fechaHoraFormato = convertFechaToMySQL(fechaHora);
+        const connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            let finalPacienteId = pacienteId;
+
+            // Un pacienteId enviado por el cliente tiene que ser de esta usuaria
+            if (finalPacienteId) {
+                const [propio] = await connection.query(
+                    'SELECT id FROM pacientes WHERE id = ? AND usuarioId = ?',
+                    [finalPacienteId, usuarioId]
+                );
+                if (propio.length === 0) finalPacienteId = null;
+            }
+
+            if (!finalPacienteId && identificador) {
+                try {
+                    const [existente] = await connection.query(
+                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
+                        [usuarioId, identificador]
+                    );
+
+                    if (existente && existente.length > 0) {
+                        finalPacienteId = existente[0].id;
+                    } else {
+                        const [resultPaciente] = await connection.query(
+                            'INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)',
+                            [usuarioId, identificador]
+                        );
+                        finalPacienteId = resultPaciente.insertId;
+                    }
+                } catch (error) {
+                    if (error.code !== 'ER_DUP_ENTRY') throw error;
+                    const [existente] = await connection.query(
+                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
+                        [usuarioId, identificador]
+                    );
+                    if (existente && existente.length > 0) finalPacienteId = existente[0].id;
+                }
+            }
+
+            const [result] = await connection.query(
+                'INSERT INTO citas (usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPago || 'efectivo']
+            );
+
+            const ahora = new Date();
+            const fechaHoyISO = ahora.toISOString().split('T')[0];
+            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
+                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
+                               ahora.getSeconds().toString().padStart(2, '0');
+
+            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
+                await connection.query('UPDATE citas SET estado = ? WHERE id = ?', ['realizadas', result.insertId]);
+            }
+
+            await connection.commit();
+            connection.release();
+            res.status(201).json({ message: 'Cita creada exitosamente', id: result.insertId });
+        } catch (error) {
+            await connection.rollback();
+            connection.release();
+            throw error;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.put('/api/citas/:id', async (req, res) => {
+    try {
+        const { pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago } = req.body;
+        const usuarioId = req.user.id;
+        const fechaHoraFormato = convertFechaToMySQL(fechaHora);
+        const connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            // Solo se puede editar una cita propia. 404 (y no 403) para no confirmar
+            // que existe una cita con ese id de otra usuaria.
+            const [propia] = await connection.query(
+                'SELECT id FROM citas WHERE id = ? AND usuarioId = ?',
+                [req.params.id, usuarioId]
+            );
+            if (propia.length === 0) {
+                await connection.rollback();
+                connection.release();
+                return res.status(404).json({ error: 'Cita no encontrada' });
+            }
+
+            let finalPacienteId = pacienteId;
+
+            // Un pacienteId enviado por el cliente tiene que ser de esta usuaria
+            if (finalPacienteId) {
+                const [propio] = await connection.query(
+                    'SELECT id FROM pacientes WHERE id = ? AND usuarioId = ?',
+                    [finalPacienteId, usuarioId]
+                );
+                if (propio.length === 0) finalPacienteId = null;
+            }
+
+            if (!finalPacienteId && identificador) {
+                try {
+                    const [existente] = await connection.query(
+                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
+                        [usuarioId, identificador]
+                    );
+
+                    if (existente && existente.length > 0) {
+                        finalPacienteId = existente[0].id;
+                    } else {
+                        const [resultPaciente] = await connection.query(
+                            'INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)',
+                            [usuarioId, identificador]
+                        );
+                        finalPacienteId = resultPaciente.insertId;
+                    }
+                } catch (error) {
+                    if (error.code !== 'ER_DUP_ENTRY') throw error;
+                    const [existente] = await connection.query(
+                        'SELECT id FROM pacientes WHERE usuarioId = ? AND identificador = ?',
+                        [usuarioId, identificador]
+                    );
+                    if (existente && existente.length > 0) finalPacienteId = existente[0].id;
+                }
+            }
+
+            let estadoFinal = estado;
+            const ahora = new Date();
+            const fechaHoyISO = ahora.toISOString().split('T')[0];
+            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
+                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
+                               ahora.getSeconds().toString().padStart(2, '0');
+
+            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
+                estadoFinal = 'realizadas';
+            }
+
+            await connection.query(
+                'UPDATE citas SET pacienteId=?, identificador=?, tarifa=?, precio=?, duracion=?, ubicacion=?, sede=?, notas=?, fechaHora=?, estado=?, metodoPago=? WHERE id=? AND usuarioId=?',
+                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoFinal, metodoPago || 'efectivo', req.params.id, usuarioId]
+            );
+
+            await connection.commit();
+            connection.release();
+            res.json({ message: 'Cita actualizada exitosamente' });
+        } catch (error) {
+            await connection.rollback();
+            connection.release();
+            throw error;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.delete('/api/citas/:id', async (req, res) => {
+    try {
+        // Solo borra si la cita es de la usuaria; si no, no afecta a ninguna fila
+        const [result] = await pool.query(
+            'DELETE FROM citas WHERE id = ? AND usuarioId = ?',
+            [req.params.id, req.user.id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Cita no encontrada' });
+        }
+        res.json({ message: 'Cita eliminada exitosamente' });
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// TARIFAS
+app.get('/api/tarifas', async (req, res) => {
+    try {
+        const connection = await pool.getConnection();
+        const [tarifas] = await connection.query('SELECT * FROM tarifas');
+        connection.release();
+        res.json(tarifas);
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.post('/api/tarifas', async (req, res) => {
+    try {
+        const { nombre, precio, duracion } = req.body;
+        const connection = await pool.getConnection();
+        const [result] = await connection.query('INSERT INTO tarifas (nombre, precio, duracion) VALUES (?, ?, ?)', [nombre, precio, duracion]);
+        connection.release();
+        res.status(201).json({ message: 'Tarifa creada exitosamente', id: result.insertId });
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.put('/api/tarifas/:id', async (req, res) => {
+    try {
+        const { nombre, precio, duracion } = req.body;
+        const connection = await pool.getConnection();
+        await connection.query('UPDATE tarifas SET nombre=?, precio=?, duracion=? WHERE id=?', [nombre, precio, duracion, req.params.id]);
+        connection.release();
+        res.json({ message: 'Tarifa actualizada exitosamente' });
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.delete('/api/tarifas/:id', async (req, res) => {
+    try {
+        const connection = await pool.getConnection();
+        await connection.query('DELETE FROM tarifas WHERE id=?', [req.params.id]);
+        connection.release();
+        res.json({ message: 'Tarifa eliminada exitosamente' });
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// PACIENTES
+app.get('/api/pacientes', async (req, res) => {
+    try {
+        const connection = await pool.getConnection();
+        const [pacientes] = await connection.query('SELECT * FROM pacientes WHERE usuarioId = ?', [req.user.id]);
+        connection.release();
+        res.json(pacientes);
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.post('/api/pacientes', async (req, res) => {
+    try {
+        const { identificador } = req.body;
+        const usuarioId = req.user.id;
+        if (!identificador) {
+            return res.status(400).json({ error: 'identificador es requerido' });
+        }
+
+        const connection = await pool.getConnection();
+        const [result] = await connection.query('INSERT INTO pacientes (usuarioId, identificador) VALUES (?, ?)', [usuarioId, identificador]);
+        connection.release();
+        res.status(201).json({ message: 'Paciente creado exitosamente', id: result.insertId });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ error: 'Este paciente ya existe para este usuario' });
+        }
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.delete('/api/pacientes/:id', async (req, res) => {
+    try {
+        const connection = await pool.getConnection();
+        const [result] = await connection.query(
+            'DELETE FROM pacientes WHERE id = ? AND usuarioId = ?',
+            [req.params.id, req.user.id]
+        );
+        connection.release();
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Paciente no encontrado' });
+        }
+        res.json({ message: 'Paciente eliminado exitosamente' });
+    } catch (error) {
+        console.error('Error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GOOGLE CALENDAR
 // Si Google no está configurado, todas las rutas /api/google/* responden 503
 // con un mensaje claro en vez de llevar a una página de error de Google.
@@ -467,10 +511,13 @@ app.get('/api/google/auth-url', (req, res) => {
 
 app.get('/api/google/callback', async (req, res) => {
     try {
-        const { code, state } = req.query;
-        let userId = state ? decodeURIComponent(state) : (req.query.userId ? decodeURIComponent(req.query.userId) : null);
+        // Quién conecta su cuenta lo dice la sesión (la cookie viaja en la redirección
+        // desde Google), no el parámetro state, que cualquiera podría manipular.
+        // Falta aún un state aleatorio contra CSRF: issue #9.
+        const { code } = req.query;
+        const userId = req.user.id;
 
-        if (!code || !userId) {
+        if (!code) {
             const origin = req.get('origin') || req.get('referer')?.split('?')[0] || 'http://localhost:5175';
             return res.redirect(`${origin}/?google_auth=error&message=Código%20o%20usuario%20faltante`);
         }
@@ -498,8 +545,9 @@ app.get('/api/google/callback', async (req, res) => {
 
 app.post('/api/google/sync-cita', async (req, res) => {
     try {
-        const { usuarioId, citaId, cita } = req.body;
-        if (!usuarioId || !cita) {
+        const { citaId, cita } = req.body;
+        const usuarioId = req.user.id;
+        if (!cita) {
             return res.status(400).json({ error: 'Datos incompletos' });
         }
 
@@ -543,7 +591,7 @@ app.post('/api/google/sync-cita', async (req, res) => {
         }
 
         const connection = await pool.getConnection();
-        await connection.query('UPDATE citas SET googleEventId=? WHERE id=?', [evento.id, citaId]);
+        await connection.query('UPDATE citas SET googleEventId=? WHERE id=? AND usuarioId=?', [evento.id, citaId, usuarioId]);
         connection.release();
 
         res.status(201).json({ message: 'Cita sincronizada a Google Calendar', googleEventId: evento.id });
@@ -559,8 +607,9 @@ app.put('/api/google/sync-cita/:id', async (req, res) => {
 
 app.delete('/api/google/sync-cita/:id', async (req, res) => {
     try {
-        const { usuarioId, googleEventId } = req.body;
-        if (!usuarioId || !googleEventId) {
+        const { googleEventId } = req.body;
+        const usuarioId = req.user.id;
+        if (!googleEventId) {
             return res.status(400).json({ error: 'Datos incompletos' });
         }
 
@@ -591,10 +640,8 @@ app.delete('/api/google/sync-cita/:id', async (req, res) => {
 
 app.get('/api/google/eventos', async (req, res) => {
     try {
-        const { usuarioId, timeMin, timeMax } = req.query;
-        if (!usuarioId) {
-            return res.status(400).json({ error: 'ID de usuario requerido' });
-        }
+        const { timeMin, timeMax } = req.query;
+        const usuarioId = req.user.id;
 
         const eventos = await googleCalendar.obtenerEventosDelCalendario(
             usuarioId,
@@ -611,12 +658,8 @@ app.get('/api/google/eventos', async (req, res) => {
 
 app.post('/api/google/check-auth', async (req, res) => {
     try {
-        const { usuarioId } = req.body;
+        const usuarioId = req.user.id;
         console.log(`\n🔍 Verificando autenticación de Google para: ${usuarioId}`);
-        
-        if (!usuarioId) {
-            return res.status(400).json({ error: 'ID de usuario requerido', autenticado: false });
-        }
 
         try {
             // Primero intentar obtener credenciales de memoria
@@ -658,10 +701,7 @@ app.post('/api/google/check-auth', async (req, res) => {
 
 app.post('/api/google/disconnect', async (req, res) => {
     try {
-        const { usuarioId } = req.body;
-        if (!usuarioId) {
-            return res.status(400).json({ error: 'ID de usuario requerido' });
-        }
+        const usuarioId = req.user.id;
 
         await googleCalendar.revokeUserCredentials(usuarioId, pool);
         res.json({ success: true, message: 'Desconectado de Google Calendar' });
@@ -673,10 +713,7 @@ app.post('/api/google/disconnect', async (req, res) => {
 
 app.post('/api/google/importar-eventos', async (req, res) => {
     try {
-        const { usuarioId } = req.body;
-        if (!usuarioId) {
-            return res.status(400).json({ error: 'ID de usuario requerido' });
-        }
+        const usuarioId = req.user.id;
 
         // Verificar si el usuario tiene credenciales en memoria, si no, cargar de BD
         try {
@@ -868,10 +905,7 @@ app.post('/api/google/importar-eventos', async (req, res) => {
 
 app.post('/api/google/sincronizar-cambios', async (req, res) => {
     try {
-        const { usuarioId } = req.body;
-        if (!usuarioId) {
-            return res.status(400).json({ error: 'ID de usuario requerido' });
-        }
+        const usuarioId = req.user.id;
 
         // Traer eventos desde el 1 de enero del año actual hasta fin del mes actual
         const hoy = new Date();
@@ -936,8 +970,8 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
         for (const evento of eventos) {
             try {
                 const [existing] = await connection.query(
-                    'SELECT id FROM citas WHERE googleEventId = ?',
-                    [evento.id]
+                    'SELECT id FROM citas WHERE googleEventId = ? AND usuarioId = ?',
+                    [evento.id, usuarioId]
                 );
 
                 if (existing && existing.length > 0) {
@@ -961,8 +995,8 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
                     const estadoSync = esPasada && metodoPagoSync !== 'sin pagar' ? 'realizadas' : 'pendiente';
 
                     await connection.query(
-                        'UPDATE citas SET ubicacion = ?, fechaHora = ?, metodoPago = ?, estado = ? WHERE googleEventId = ?',
-                        [ubicacion, fechaHoraFormato, metodoPagoSync, estadoSync, evento.id]
+                        'UPDATE citas SET ubicacion = ?, fechaHora = ?, metodoPago = ?, estado = ? WHERE googleEventId = ? AND usuarioId = ?',
+                        [ubicacion, fechaHoraFormato, metodoPagoSync, estadoSync, evento.id, usuarioId]
                     );
 
                     cambiosActualizados++;
@@ -984,23 +1018,12 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
 
 app.get('/api/gastos', async (req, res) => {
     try {
-        const { usuarioId } = req.query;
+        // Antes, sin ?usuarioId= devolvía los gastos de todas las usuarias
         const connection = await pool.getConnection();
-        
-        let gastos;
-        if (usuarioId) {
-            const [result] = await connection.query(
-                'SELECT *, DATE_FORMAT(fecha, "%Y-%m-%d") as fecha FROM gastos WHERE usuarioId = ? ORDER BY fecha DESC',
-                [usuarioId]
-            );
-            gastos = result;
-        } else {
-            const [result] = await connection.query(
-                'SELECT *, DATE_FORMAT(fecha, "%Y-%m-%d") as fecha FROM gastos ORDER BY fecha DESC'
-            );
-            gastos = result;
-        }
-        
+        const [gastos] = await connection.query(
+            'SELECT *, DATE_FORMAT(fecha, "%Y-%m-%d") as fecha FROM gastos WHERE usuarioId = ? ORDER BY fecha DESC',
+            [req.user.id]
+        );
         connection.release();
         res.json(gastos);
     } catch (error) {
@@ -1011,9 +1034,10 @@ app.get('/api/gastos', async (req, res) => {
 
 app.post('/api/gastos', async (req, res) => {
     try {
-        const { usuarioId, concepto, monto, metodoPago, fecha, notas, nif, iva, irpf } = req.body;
-        if (!usuarioId || !concepto || !monto || !fecha) {
-            return res.status(400).json({ error: 'usuarioId, concepto, monto y fecha son requeridos' });
+        const { concepto, monto, metodoPago, fecha, notas, nif, iva, irpf } = req.body;
+        const usuarioId = req.user.id;
+        if (!concepto || !monto || !fecha) {
+            return res.status(400).json({ error: 'concepto, monto y fecha son requeridos' });
         }
 
         const connection = await pool.getConnection();
@@ -1035,12 +1059,14 @@ app.put('/api/gastos/:id', async (req, res) => {
         const { concepto, monto, metodoPago, fecha, notas, nif, iva, irpf } = req.body;
         const connection = await pool.getConnection();
 
-        await connection.query(
-            'UPDATE gastos SET concepto = ?, monto = ?, metodoPago = ?, fecha = ?, notas = ?, nif = ?, iva = ?, irpf = ? WHERE id = ?',
-            [concepto, monto, metodoPago || 'efectivo', fecha, notas || '', nif || null, iva || 0, irpf || 0, req.params.id]
+        const [result] = await connection.query(
+            'UPDATE gastos SET concepto = ?, monto = ?, metodoPago = ?, fecha = ?, notas = ?, nif = ?, iva = ?, irpf = ? WHERE id = ? AND usuarioId = ?',
+            [concepto, monto, metodoPago || 'efectivo', fecha, notas || '', nif || null, iva || 0, irpf || 0, req.params.id, req.user.id]
         );
-        
         connection.release();
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Gasto no encontrado' });
+        }
         res.json({ message: 'Gasto actualizado exitosamente' });
     } catch (error) {
         console.error('Error:', error);
@@ -1051,8 +1077,14 @@ app.put('/api/gastos/:id', async (req, res) => {
 app.delete('/api/gastos/:id', async (req, res) => {
     try {
         const connection = await pool.getConnection();
-        await connection.query('DELETE FROM gastos WHERE id = ?', [req.params.id]);
+        const [result] = await connection.query(
+            'DELETE FROM gastos WHERE id = ? AND usuarioId = ?',
+            [req.params.id, req.user.id]
+        );
         connection.release();
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Gasto no encontrado' });
+        }
         res.json({ message: 'Gasto eliminado exitosamente' });
     } catch (error) {
         console.error('Error:', error);
