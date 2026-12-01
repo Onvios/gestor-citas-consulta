@@ -4,8 +4,8 @@ import "./Sidebar.css";
 
 interface Props {
   currentUser?: {
-    name: string;
-    location: string;
+    nombre: string;
+    sede: string | null;
   };
   onLogout?: () => void;
 }
@@ -44,8 +44,8 @@ export default function Sidebar({ currentUser, onLogout }: Props) {
       {currentUser && (
         <div className="sidebar__footer">
           <div className="sidebar__user">
-            <strong>{currentUser.name}</strong>
-            <span>{currentUser.location}</span>
+            <strong>{currentUser.nombre}</strong>
+            {currentUser.sede && <span>{currentUser.sede}</span>}
           </div>
           {onLogout && (
             <button className="sidebar__logout" onClick={onLogout}>

@@ -4,29 +4,33 @@ import Card from "../components/common/Card";
 import "./LoginPage.css";
 
 interface Props {
-  onLogin: (username: string, password: string) => boolean;
+  // Lanza un Error con el mensaje del servidor si el login falla
+  onLogin: (email: string, password: string) => Promise<void>;
 }
 
 export default function LoginPage({ onLogin }: Props) {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!username || !password) {
-      setError("Debes completar usuario y contraseña.");
+    if (!email || !password) {
+      setError("Debes completar email y contraseña.");
       return;
     }
 
-    const success = onLogin(username.trim(), password);
-    if (!success) {
-      setError("Usuario o contraseña incorrectos.");
-      return;
-    }
-
+    setEnviando(true);
     setError("");
+    try {
+      await onLogin(email.trim(), password);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -34,15 +38,15 @@ export default function LoginPage({ onLogin }: Props) {
       <Card>
         <div className="login-card">
           <h2>Iniciar sesión</h2>
-          <p>Introduce tu usuario y contraseña para ver solo tus ingresos y citas.</p>
+          <p>Introduce tu email y contraseña para ver solo tus ingresos y citas.</p>
 
           <form className="login-form" onSubmit={handleSubmit}>
             <label>
-              Usuario
+              Email
               <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="login-input"
                 autoComplete="username"
               />
@@ -61,7 +65,9 @@ export default function LoginPage({ onLogin }: Props) {
 
             {error && <div className="login-error">{error}</div>}
 
-            <Button type="submit">Iniciar sesión</Button>
+            <Button type="submit" disabled={enviando}>
+              {enviando ? "Entrando..." : "Iniciar sesión"}
+            </Button>
           </form>
         </div>
       </Card>
