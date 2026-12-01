@@ -62,6 +62,10 @@ function fechaLocalToMySQL(fecha) {
            `${dosCifras(fecha.getHours())}:${dosCifras(fecha.getMinutes())}:${dosCifras(fecha.getSeconds())}`;
 }
 
+// Estados que se pueden guardar en una cita. Además, al leer (GET /api/citas), una cita
+// "pendiente" cuya hora ya pasó se devuelve como "realizadas" (se calcula, no se guarda).
+const ESTADOS_CITA = ['pendiente', 'realizadas', 'cancelada'];
+
 // Función auxiliar para encontrar tarifa similar en la BD
 async function encontrarTarifa(connection, nombreBuscado, tarifaDefault) {
     if (!nombreBuscado || nombreBuscado.trim() === '') {
@@ -173,28 +177,17 @@ app.use('/api', auth.requireAuth);
 // CITAS
 app.get('/api/citas', async (req, res) => {
     try {
-        const connection = await pool.getConnection();
-        
-        // Marcar automáticamente como realizadas las citas que han pasado
-        const ahora = new Date();
-        const fechaHoyISO = ahora.toISOString().split('T')[0]; // YYYY-MM-DD
-        const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' + 
-                           ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                           ahora.getSeconds().toString().padStart(2, '0');
-        
-        await connection.query(
-            `UPDATE citas 
-             SET estado = 'realizadas' 
-             WHERE estado != 'realizadas' 
-             AND fechaHora < CONCAT(?, ' ', ?)`,
-            [fechaHoyISO, horaActual]
-        );
-        
-        const [citas] = await connection.query(
-            'SELECT *, DATE_FORMAT(fechaHora, "%Y-%m-%dT%H:%i:%s") as fechaHora FROM citas WHERE usuarioId = ?',
+        // Un GET no modifica datos. El estado "efectivo" se calcula al leer:
+        // pendiente + hora pasada => realizadas. Las canceladas no se tocan nunca.
+        // (Los alias con el mismo nombre que una columna sustituyen a la de SELECT *.)
+        const [citas] = await pool.query(
+            `SELECT *,
+                    DATE_FORMAT(fechaHora, "%Y-%m-%dT%H:%i:%s") AS fechaHora,
+                    CASE WHEN estado = 'pendiente' AND fechaHora < NOW()
+                         THEN 'realizadas' ELSE estado END AS estado
+             FROM citas WHERE usuarioId = ?`,
             [req.user.id]
         );
-        connection.release();
         res.json(citas);
     } catch (error) {
         console.error('Error:', error);
@@ -208,6 +201,10 @@ app.post('/api/citas', async (req, res) => {
         const usuarioId = req.user.id;
         if (!identificador || !fechaHora) {
             return res.status(400).json({ error: 'identificador y fechaHora son requeridos' });
+        }
+        const estadoCita = estado ?? 'pendiente';
+        if (!ESTADOS_CITA.includes(estadoCita)) {
+            return res.status(400).json({ error: `estado no válido (usa: ${ESTADOS_CITA.join(', ')})` });
         }
 
         const fechaHoraFormato = convertFechaToMySQL(fechaHora);
@@ -254,18 +251,8 @@ app.post('/api/citas', async (req, res) => {
 
             const [result] = await connection.query(
                 'INSERT INTO citas (usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPago || 'efectivo']
+                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoCita, metodoPago || 'efectivo']
             );
-
-            const ahora = new Date();
-            const fechaHoyISO = ahora.toISOString().split('T')[0];
-            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
-                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                               ahora.getSeconds().toString().padStart(2, '0');
-
-            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
-                await connection.query('UPDATE citas SET estado = ? WHERE id = ?', ['realizadas', result.insertId]);
-            }
 
             await connection.commit();
             connection.release();
@@ -285,6 +272,12 @@ app.put('/api/citas/:id', async (req, res) => {
     try {
         const { pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago } = req.body;
         const usuarioId = req.user.id;
+        if (!fechaHora) {
+            return res.status(400).json({ error: 'fechaHora es requerida' });
+        }
+        if (!ESTADOS_CITA.includes(estado)) {
+            return res.status(400).json({ error: `estado no válido (usa: ${ESTADOS_CITA.join(', ')})` });
+        }
         const fechaHoraFormato = convertFechaToMySQL(fechaHora);
         const connection = await pool.getConnection();
         await connection.beginTransaction();
@@ -339,20 +332,11 @@ app.put('/api/citas/:id', async (req, res) => {
                 }
             }
 
-            let estadoFinal = estado;
-            const ahora = new Date();
-            const fechaHoyISO = ahora.toISOString().split('T')[0];
-            const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
-                               ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                               ahora.getSeconds().toString().padStart(2, '0');
-
-            if (fechaHoraFormato < `${fechaHoyISO} ${horaActual}`) {
-                estadoFinal = 'realizadas';
-            }
-
+            // Se guarda el estado que ha elegido la usuaria (antes una cita pasada se
+            // forzaba a "realizadas" y no se podía cancelar)
             await connection.query(
                 'UPDATE citas SET pacienteId=?, identificador=?, tarifa=?, precio=?, duracion=?, ubicacion=?, sede=?, notas=?, fechaHora=?, estado=?, metodoPago=? WHERE id=? AND usuarioId=?',
-                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoFinal, metodoPago || 'efectivo', req.params.id, usuarioId]
+                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPago || 'efectivo', req.params.id, usuarioId]
             );
 
             await connection.commit();
@@ -986,17 +970,11 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
                     if (/\bp\s*e\b/.test(tituloLower)) metodoPagoSync = 'efectivo';
                     else if (/\bp\s*t\b/.test(tituloLower)) metodoPagoSync = 'tarjeta';
 
-                    const ahora = new Date();
-                    const fechaHoyISO = ahora.toISOString().split('T')[0];
-                    const horaActual = ahora.getHours().toString().padStart(2, '0') + ':' +
-                                       ahora.getMinutes().toString().padStart(2, '0') + ':' +
-                                       ahora.getSeconds().toString().padStart(2, '0');
-                    const esPasada = fechaHoraFormato < `${fechaHoyISO} ${horaActual}`;
-                    const estadoSync = esPasada && metodoPagoSync !== 'sin pagar' ? 'realizadas' : 'pendiente';
-
+                    // El estado no se toca: lo decide la usuaria (o se calcula al leer).
+                    // Antes podía resucitar canceladas o devolver a pendiente una realizada.
                     await connection.query(
-                        'UPDATE citas SET ubicacion = ?, fechaHora = ?, metodoPago = ?, estado = ? WHERE googleEventId = ? AND usuarioId = ?',
-                        [ubicacion, fechaHoraFormato, metodoPagoSync, estadoSync, evento.id, usuarioId]
+                        'UPDATE citas SET ubicacion = ?, fechaHora = ?, metodoPago = ? WHERE googleEventId = ? AND usuarioId = ?',
+                        [ubicacion, fechaHoraFormato, metodoPagoSync, evento.id, usuarioId]
                     );
 
                     cambiosActualizados++;
