@@ -16,6 +16,7 @@ interface Props {
   onCancelCita: (id: number) => void;
   onImportarEventos?: () => Promise<void>;
   onSincronizarCambios?: () => Promise<void>;
+  googleDisponible?: boolean; // el servidor tiene Google Calendar configurado
   googleAutenticado?: boolean;
 }
 
@@ -71,6 +72,7 @@ export default function CalendarioPage({
   onCancelCita,
   onImportarEventos,
   onSincronizarCambios,
+  googleDisponible = false,
   googleAutenticado = false,
 }: Props) {
   const [activeDate, setActiveDate] = useState(() => {
@@ -210,22 +212,27 @@ export default function CalendarioPage({
         subtitle="Gestiona todas tus sesiones de psicología"
         action={
           <div style={{ display: "flex", gap: "10px" }}>
-            <Button 
-              onClick={handleImportarEventos} 
-              disabled={isImporting || !googleAutenticado}
-              variant={googleAutenticado ? "primary" : "secondary"}
-              title={googleAutenticado ? "Importar eventos de Google Calendar" : "Autentica con Google Calendar primero"}
-            >
-              <Download size={18} /> {isImporting ? "Importando..." : "Importar eventos"}
-            </Button>
-            <Button 
-              onClick={handleSincronizarCambios} 
-              disabled={isSyncing || !googleAutenticado}
-              variant={googleAutenticado ? "primary" : "secondary"}
-              title={googleAutenticado ? "Sincronizar cambios desde Google Calendar" : "Autentica con Google Calendar primero"}
-            >
-              <RefreshCw size={18} className={isSyncing ? "animate-spin" : ""} /> {isSyncing ? "Sincronizando..." : "Sincronizar"}
-            </Button>
+            {/* Los botones de Google solo existen si el servidor tiene Google configurado */}
+            {googleDisponible && (
+              <>
+                <Button 
+                  onClick={handleImportarEventos} 
+                  disabled={isImporting || !googleAutenticado}
+                  variant={googleAutenticado ? "primary" : "secondary"}
+                  title={googleAutenticado ? "Importar eventos de Google Calendar" : "Autentica con Google Calendar primero"}
+                >
+                  <Download size={18} /> {isImporting ? "Importando..." : "Importar eventos"}
+                </Button>
+                <Button 
+                  onClick={handleSincronizarCambios} 
+                  disabled={isSyncing || !googleAutenticado}
+                  variant={googleAutenticado ? "primary" : "secondary"}
+                  title={googleAutenticado ? "Sincronizar cambios desde Google Calendar" : "Autentica con Google Calendar primero"}
+                >
+                  <RefreshCw size={18} className={isSyncing ? "animate-spin" : ""} /> {isSyncing ? "Sincronizando..." : "Sincronizar"}
+                </Button>
+              </>
+            )}
             <Button onClick={onOpenModal}>
               <Plus size={18} /> Nueva Cita
             </Button>

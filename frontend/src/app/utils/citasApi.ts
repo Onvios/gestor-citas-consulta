@@ -3,6 +3,19 @@ import { fetchWithRetry } from './fetchUtils';
 
 const API_BASE_URL = 'http://localhost:5000/api';
 
+// Configuración pública del servidor (qué integraciones están activas)
+export interface ConfigAPI {
+    googleCalendar: boolean;
+}
+
+export async function obtenerConfig(): Promise<ConfigAPI> {
+    const response = await fetchWithRetry(`${API_BASE_URL}/config`);
+    if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`);
+    }
+    return response.json();
+}
+
 export interface CitaAPI {
     id: number;
     usuarioId: string;
