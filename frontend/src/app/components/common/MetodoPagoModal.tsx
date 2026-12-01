@@ -1,12 +1,12 @@
 import { X } from "lucide-react";
-import type { MetodoPago } from "../../types";
+import type { FormaDePago } from "../../types";
 import Button from "./Button";
 import "./MetodoPagoModal.css";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSelect: (metodoPago: MetodoPago) => void;
+  onSelect: (metodoPago: FormaDePago) => void; // el modal solo ofrece efectivo o tarjeta
 }
 
 export default function MetodoPagoModal({ open, onClose, onSelect }: Props) {

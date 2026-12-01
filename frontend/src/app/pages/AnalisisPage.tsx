@@ -51,7 +51,7 @@ export default function AnalisisPage({ citas }: Props) {
     }, [citas, yearFilter, monthFilter]);
 
     const completadas = useMemo(
-        () => citasFiltradas.filter((c) => c.estado === "completada" || c.estado === "realizadas"),
+        () => citasFiltradas.filter((c) => c.estado === "realizadas"),
         [citasFiltradas]
     );
 
