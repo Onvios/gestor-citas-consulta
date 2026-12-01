@@ -3,7 +3,9 @@ export async function fetchWithRetry(url: string, options?: RequestInit, maxRetr
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-            const response = await fetch(url, options);
+            // credentials: 'include' -> el navegador envía la cookie de sesión aunque la API
+            // esté en otro puerto. Va primero para que options pueda cambiarlo si hiciera falta.
+            const response = await fetch(url, { credentials: 'include', ...options });
             if (response.ok) {
                 return response;
             }

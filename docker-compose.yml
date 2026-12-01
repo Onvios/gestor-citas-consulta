@@ -36,6 +36,9 @@ services:
       DB_PASSWORD: app_dev_password
       DB_NAME: gestor_citas
       PORT: 5000
+      # Solo para desarrollo: nodemon reinicia el servidor en cada cambio y, con una clave
+      # aleatoria, cerraría la sesión cada vez. En producción, define JWT_SECRET en el entorno.
+      JWT_SECRET: ${JWT_SECRET:-solo_para_desarrollo_no_usar_en_produccion}
     ports:
       - "5000:5000"
     depends_on:

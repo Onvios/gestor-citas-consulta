@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS gastos (
   INDEX idx_fecha (fecha)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS usuarios (
+  id VARCHAR(255) PRIMARY KEY,
+  nombre VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  sede VARCHAR(255) DEFAULT NULL,
+  passwordHash VARCHAR(255) NOT NULL,
+  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- Insertar tarifas iniciales
 INSERT INTO tarifas (nombre, precio, duracion) VALUES
 ('Sesión Individual', 70, 60),

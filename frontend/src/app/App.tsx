@@ -40,34 +40,12 @@ import {
   verificarAutenticacionGoogle,
   desconectarDeGoogle,
 } from "./utils/googleCalendarApi";
-
-interface User {
-  id: string;
-  name: string;
-  username: string;
-  location: "Sede Centro" | "Sede Norte";
-}
-
-interface AuthUser extends User {
-  password: string;
-}
-
-const USERS: AuthUser[] = [
-  {
-    id: "centro",
-    name: "Sede Centro",
-    username: "demo",
-    password: "demo",
-    location: "Sede Centro",
-  },
-  {
-    id: "norte",
-    name: "Sede Norte",
-    username: "demo2",
-    password: "demo2",
-    location: "Sede Norte",
-  },
-];
+import {
+  iniciarSesion,
+  cerrarSesion,
+  obtenerUsuarioActual,
+  type Usuario,
+} from "./utils/authApi";
 
 // ¿Venimos de autorizar Google Calendar? El backend redirige con ?google_auth=success
 function vieneDeLoginGoogle(): boolean {
@@ -83,10 +61,10 @@ export default function App() {
   const [citaEditando, setCitaEditando] = useState<Cita | null>(null);
   const [openTarifaModal, setOpenTarifaModal] = useState(false);
   const [tarifaEditando, setTarifaEditando] = useState<Tarifa | null>(null);
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem("gestor_user");
-    return saved ? (JSON.parse(saved) as User) : null;
-  });
+  // La sesión la guarda el servidor (cookie httpOnly); aquí solo sabemos quién es la usuaria
+  const [currentUser, setCurrentUser] = useState<Usuario | null>(null);
+  // true mientras preguntamos al servidor si ya hay sesión, para no enseñar el login un instante
+  const [comprobandoSesion, setComprobandoSesion] = useState(true);
   // Si venimos de la pantalla de Google (?google_auth=success), ya estamos conectadas.
   // Se calcula en el valor inicial del estado, no en un useEffect, para no renderizar dos veces.
   const [googleAutenticado, setGoogleAutenticado] = useState<boolean>(() => {
@@ -125,6 +103,14 @@ export default function App() {
     setTimeout(() => setGoogleAuthNotification(null), 2000);
 
     window.history.replaceState({}, document.title, window.location.pathname);
+  }, []);
+
+  // Al arrancar: ¿hay una sesión abierta? (la cookie viaja sola en la petición)
+  useEffect(() => {
+    obtenerUsuarioActual()
+      .then((usuario) => setCurrentUser(usuario))
+      .catch((error) => console.warn("No se pudo comprobar la sesión:", error))
+      .finally(() => setComprobandoSesion(false));
   }, []);
 
   // Preguntar al servidor qué integraciones tiene activas
@@ -608,30 +594,19 @@ export default function App() {
     setCitaEditando(null);
   };
 
-  const login = (username: string, password: string) => {
-    const user = USERS.find(
-      (u) => u.username === username && u.password === password
-    );
-
-    if (!user) {
-      return false;
-    }
-
-    const safeUser: User = {
-      id: user.id,
-      name: user.name,
-      username: user.username,
-      location: user.location,
-    };
-
-    setCurrentUser(safeUser);
-    localStorage.setItem("gestor_user", JSON.stringify(safeUser));
-    return true;
+  // Si el servidor rechaza el login, iniciarSesion lanza un Error y LoginPage muestra el mensaje
+  const login = async (email: string, password: string) => {
+    const usuario = await iniciarSesion(email, password);
+    setCurrentUser(usuario);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await cerrarSesion(); // el servidor borra la cookie
+    } catch (error) {
+      console.warn("Error al cerrar sesión en el servidor:", error);
+    }
     setCurrentUser(null);
-    localStorage.removeItem("gestor_user");
   };
 
   const desconectarGoogle = async () => {
@@ -674,6 +649,10 @@ export default function App() {
     currentUser
       ? generarIdentificadorPaciente(pacientes, currentUser.id)
       : "PAC-0001";
+
+  if (comprobandoSesion) {
+    return <div className="app-loading">Cargando...</div>;
+  }
 
   if (!currentUser) {
     return <LoginPage onLogin={login} />;
@@ -732,7 +711,7 @@ export default function App() {
         citaEditando={citaEditando}
         tarifas={tarifas}
         ubicaciones={ubicaciones}
-        defaultLocation={currentUser.location}
+        defaultLocation={currentUser.sede ?? undefined}
         identificadoresDisponibles={identificadoresDisponibles}
         getNuevoIdentificador={getNuevoIdentificador}
         usuarioId={currentUser.id}

@@ -1,16 +1,25 @@
 const express = require('express');
 const mysql = require('mysql2/promise');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 const googleCalendar = require('./google-calendar');
+const auth = require('./auth');
 const app = express();
 
 // Google Calendar es opcional: solo se activa si el .env tiene las dos credenciales
 const googleConfigurado = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
-app.use(cors());
+// CORS con credenciales: el frontend (otro puerto = otro origen) puede enviar la cookie
+// de sesión, pero solo desde los orígenes permitidos. Varios orígenes separados por comas.
+const origenesPermitidos = (process.env.FRONTEND_URL || 'http://localhost:5175,http://localhost:5173')
+    .split(',')
+    .map((origen) => origen.trim());
+app.use(cors({ origin: origenesPermitidos, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
+app.use(auth.leerUsuario); // si hay sesión válida, deja el usuario en req.user
 
 
 const pool = mysql.createPool({
@@ -363,6 +372,70 @@ app.delete('/api/pacientes/:id', async (req, res) => {
     } catch (error) {
         console.error('Error:', error);
         res.status(500).json({ error: error.message });
+    }
+});
+
+// AUTENTICACIÓN
+// Lo que se devuelve al frontend de un usuario (nunca el passwordHash)
+function usuarioPublico(usuario) {
+    return { id: usuario.id, nombre: usuario.nombre, email: usuario.email, sede: usuario.sede };
+}
+
+app.post('/api/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body || {};
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Email y contraseña son obligatorios' });
+        }
+
+        const [filas] = await pool.query(
+            'SELECT id, nombre, email, sede, passwordHash FROM usuarios WHERE email = ?',
+            [String(email).trim().toLowerCase()]
+        );
+        const usuario = filas[0];
+
+        // Si el email no existe, comprobamos contra un hash falso: así se tarda lo mismo
+        // y el mensaje es el mismo, y nadie puede averiguar qué emails están registrados.
+        const passwordCorrecta = await auth.verificarPassword(
+            String(password),
+            usuario ? usuario.passwordHash : auth.HASH_FALSO
+        );
+        if (!usuario || !passwordCorrecta) {
+            return res.status(401).json({ error: 'Email o contraseña incorrectos' });
+        }
+
+        auth.ponerCookieSesion(res, usuario);
+        res.json(usuarioPublico(usuario));
+    } catch (error) {
+        console.error('Error en login:', error);
+        res.status(500).json({ error: 'Error al iniciar sesión' });
+    }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+    auth.borrarCookieSesion(res);
+    res.json({ ok: true });
+});
+
+// ¿Quién soy? El frontend lo pregunta al arrancar para saber si ya hay sesión
+app.get('/api/auth/me', async (req, res) => {
+    try {
+        if (!req.user) {
+            return res.status(401).json({ error: 'No has iniciado sesión' });
+        }
+        const [filas] = await pool.query(
+            'SELECT id, nombre, email, sede FROM usuarios WHERE id = ?',
+            [req.user.id]
+        );
+        if (filas.length === 0) {
+            // El token es válido pero el usuario ya no existe: cerramos la sesión
+            auth.borrarCookieSesion(res);
+            return res.status(401).json({ error: 'No has iniciado sesión' });
+        }
+        res.json(usuarioPublico(filas[0]));
+    } catch (error) {
+        console.error('Error en /api/auth/me:', error);
+        res.status(500).json({ error: 'Error al comprobar la sesión' });
     }
 });
 
@@ -990,6 +1063,16 @@ app.delete('/api/gastos/:id', async (req, res) => {
 async function runMigrations() {
     const connection = await pool.getConnection();
     try {
+        // Tabla de usuarios (login). IF NOT EXISTS: en bases de datos ya creadas se añade sola.
+        await connection.query(`CREATE TABLE IF NOT EXISTS usuarios (
+              id VARCHAR(255) PRIMARY KEY,
+              nombre VARCHAR(255) NOT NULL,
+              email VARCHAR(255) NOT NULL UNIQUE,
+              sede VARCHAR(255) DEFAULT NULL,
+              passwordHash VARCHAR(255) NOT NULL,
+              createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+
         const migraciones = [
             { col: 'nif',  sql: 'ALTER TABLE gastos ADD COLUMN nif VARCHAR(20) DEFAULT NULL' },
             { col: 'iva',  sql: 'ALTER TABLE gastos ADD COLUMN iva DECIMAL(5,2) DEFAULT 0' },
