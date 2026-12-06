@@ -8,6 +8,7 @@ import Button from "../components/common/Button";
 import Card from "../components/common/Card";
 import Badge from "../components/common/Badge";
 import { formatCurrency, formatDate, MESES, parseBackendDate } from "../utils/format";
+import { estaCobrada } from "../utils/citas";
 import "./IngresosPage.css";
 
 interface Props {
@@ -17,35 +18,32 @@ interface Props {
 export default function IngresosPage({ citas }: Props) {
   const [yearFilter, setYearFilter] = useState("all");
   const [monthFilter, setMonthFilter] = useState("all");
-  const [metodoPagoFilter, setMetodoPagoFilter] = useState<"all" | "efectivo" | "tarjeta" | "sin pagar">("all");
+  const [metodoPagoFilter, setMetodoPagoFilter] = useState<"all" | "efectivo" | "tarjeta">("all");
 
-  const completadas = useMemo(
-    () => citas.filter((c) => c.estado === "realizadas" && c.metodoPago !== "sin pagar"),
-    [citas]
-  );
+  // Ingresos = citas cobradas (misma regla que en Análisis: utils/citas.ts)
+  const cobradas = useMemo(() => citas.filter(estaCobrada), [citas]);
 
   const years = useMemo(() => {
     const uniqueYears = Array.from(
-      new Set(completadas.map((c) => parseBackendDate(c.fechaHora).getFullYear()))
+      new Set(cobradas.map((c) => parseBackendDate(c.fechaHora).getFullYear()))
     ).sort((a, b) => b - a);
 
     return uniqueYears;
-  }, [completadas]);
+  }, [cobradas]);
 
   const filtradas = useMemo(() => {
-    return completadas.filter((c) => {
+    return cobradas.filter((c) => {
       const date = parseBackendDate(c.fechaHora);
       const year = date.getFullYear();
       const month = date.getMonth();
 
       const matchYear = yearFilter === "all" || year === Number(yearFilter);
       const matchMonth = monthFilter === "all" || month === Number(monthFilter);
-      const metodoPagoNormalizado = c.metodoPago || "sin pagar";
-      const matchMetodo = metodoPagoFilter === "all" || metodoPagoNormalizado === metodoPagoFilter;
+      const matchMetodo = metodoPagoFilter === "all" || c.metodoPago === metodoPagoFilter;
 
       return matchYear && matchMonth && matchMetodo;
     });
-  }, [completadas, yearFilter, monthFilter, metodoPagoFilter]);
+  }, [cobradas, yearFilter, monthFilter, metodoPagoFilter]);
 
   const totalIngresos = filtradas.reduce((acc, c) => {
     const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
@@ -196,12 +194,11 @@ export default function IngresosPage({ citas }: Props) {
             <label>Método de pago</label>
             <select
               value={metodoPagoFilter}
-              onChange={(e) => setMetodoPagoFilter(e.target.value as "all" | "efectivo" | "tarjeta" | "sin pagar")}
+              onChange={(e) => setMetodoPagoFilter(e.target.value as "all" | "efectivo" | "tarjeta")}
             >
               <option value="all">Todos</option>
               <option value="efectivo">Efectivo</option>
               <option value="tarjeta">Tarjeta</option>
-              <option value="sin pagar">Sin pagar</option>
             </select>
           </div>
 

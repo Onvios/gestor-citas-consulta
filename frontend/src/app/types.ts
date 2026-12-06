@@ -1,7 +1,7 @@
 export type EstadoCita = "realizadas" | "cancelada" | "pendiente";
-// Forma en que se ha pagado algo. Un gasto siempre está pagado; una cita puede no estarlo.
+// Forma en que se ha pagado algo. Un gasto siempre está pagado; una cita puede no estarlo:
+// en una cita, metodoPago null significa "sin cobrar" (ver utils/citas.ts: estaCobrada).
 export type FormaDePago = "efectivo" | "tarjeta";
-export type MetodoPago = FormaDePago | "sin pagar";
 
 export interface Tarifa {
   id: number;
@@ -36,7 +36,7 @@ export interface Cita {
   estado: EstadoCita;
   notas: string;
   fechaHora: string;
-  metodoPago?: MetodoPago;
+  metodoPago?: FormaDePago | null; // null = sin cobrar
   googleEventId?: string;
 }
 

@@ -66,6 +66,16 @@ function fechaLocalToMySQL(fecha) {
 // "pendiente" cuya hora ya pasó se devuelve como "realizadas" (se calcula, no se guarda).
 const ESTADOS_CITA = ['pendiente', 'realizadas', 'cancelada'];
 
+// Cobro de una cita: metodoPago es 'efectivo', 'tarjeta' o null (= sin cobrar).
+// "Cobrada" no se guarda aparte: se deduce de que haya método (sin estados contradictorios).
+const FORMAS_DE_PAGO = ['efectivo', 'tarjeta'];
+
+// Devuelve el metodoPago listo para guardar, o undefined si el valor no es válido
+function normalizarMetodoPago(valor) {
+    if (valor === undefined || valor === null || valor === '') return null;
+    return FORMAS_DE_PAGO.includes(valor) ? valor : undefined;
+}
+
 // Función auxiliar para encontrar tarifa similar en la BD
 async function encontrarTarifa(connection, nombreBuscado, tarifaDefault) {
     if (!nombreBuscado || nombreBuscado.trim() === '') {
@@ -206,6 +216,11 @@ app.post('/api/citas', async (req, res) => {
         if (!ESTADOS_CITA.includes(estadoCita)) {
             return res.status(400).json({ error: `estado no válido (usa: ${ESTADOS_CITA.join(', ')})` });
         }
+        // Por defecto una cita nueva nace sin cobrar (null)
+        const metodoPagoCita = normalizarMetodoPago(metodoPago);
+        if (metodoPagoCita === undefined) {
+            return res.status(400).json({ error: `metodoPago no válido (usa: ${FORMAS_DE_PAGO.join(', ')} o vacío)` });
+        }
 
         const fechaHoraFormato = convertFechaToMySQL(fechaHora);
         const connection = await pool.getConnection();
@@ -251,7 +266,7 @@ app.post('/api/citas', async (req, res) => {
 
             const [result] = await connection.query(
                 'INSERT INTO citas (usuarioId, pacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHora, estado, metodoPago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoCita, metodoPago || 'efectivo']
+                [usuarioId, finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estadoCita, metodoPagoCita]
             );
 
             await connection.commit();
@@ -277,6 +292,10 @@ app.put('/api/citas/:id', async (req, res) => {
         }
         if (!ESTADOS_CITA.includes(estado)) {
             return res.status(400).json({ error: `estado no válido (usa: ${ESTADOS_CITA.join(', ')})` });
+        }
+        const metodoPagoCita = normalizarMetodoPago(metodoPago);
+        if (metodoPagoCita === undefined) {
+            return res.status(400).json({ error: `metodoPago no válido (usa: ${FORMAS_DE_PAGO.join(', ')} o vacío)` });
         }
         const fechaHoraFormato = convertFechaToMySQL(fechaHora);
         const connection = await pool.getConnection();
@@ -336,7 +355,7 @@ app.put('/api/citas/:id', async (req, res) => {
             // forzaba a "realizadas" y no se podía cancelar)
             await connection.query(
                 'UPDATE citas SET pacienteId=?, identificador=?, tarifa=?, precio=?, duracion=?, ubicacion=?, sede=?, notas=?, fechaHora=?, estado=?, metodoPago=? WHERE id=? AND usuarioId=?',
-                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPago || 'efectivo', req.params.id, usuarioId]
+                [finalPacienteId, identificador, tarifa, precio, duracion, ubicacion, sede, notas, fechaHoraFormato, estado, metodoPagoCita, req.params.id, usuarioId]
             );
 
             await connection.commit();
@@ -840,7 +859,7 @@ app.post('/api/google/importar-eventos', async (req, res) => {
                     const identificadorLimpio = limpiarIdentificador(evento.summary);
 
                     const tituloLower = (evento.summary || '').toLowerCase();
-                    let metodoPagoImport = 'sin pagar';
+                    let metodoPagoImport = null; // sin cobrar
                     if (/\bp\s*e\b/.test(tituloLower)) metodoPagoImport = 'efectivo';
                     else if (/\bp\s*t\b/.test(tituloLower)) metodoPagoImport = 'tarjeta';
 
@@ -965,16 +984,11 @@ app.post('/api/google/sincronizar-cambios', async (req, res) => {
                     const calendarNameLower = (evento._calendarName || '').toLowerCase().trim();
                     const ubicacion = calendarNameLower === 'online' ? 'Online' : 'Presencial';
 
-                    const tituloLower = (evento.summary || '').toLowerCase();
-                    let metodoPagoSync = 'sin pagar';
-                    if (/\bp\s*e\b/.test(tituloLower)) metodoPagoSync = 'efectivo';
-                    else if (/\bp\s*t\b/.test(tituloLower)) metodoPagoSync = 'tarjeta';
-
-                    // El estado no se toca: lo decide la usuaria (o se calcula al leer).
-                    // Antes podía resucitar canceladas o devolver a pendiente una realizada.
+                    // Ni el estado ni el cobro se tocan: los decide la usuaria en la app.
+                    // Antes se podían resucitar canceladas o deshacer un cobro según el título del evento.
                     await connection.query(
-                        'UPDATE citas SET ubicacion = ?, fechaHora = ?, metodoPago = ? WHERE googleEventId = ? AND usuarioId = ?',
-                        [ubicacion, fechaHoraFormato, metodoPagoSync, evento.id, usuarioId]
+                        'UPDATE citas SET ubicacion = ?, fechaHora = ? WHERE googleEventId = ? AND usuarioId = ?',
+                        [ubicacion, fechaHoraFormato, evento.id, usuarioId]
                     );
 
                     cambiosActualizados++;
@@ -1082,6 +1096,28 @@ async function runMigrations() {
               passwordHash VARCHAR(255) NOT NULL,
               createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+
+        // Cobro de las citas (#12): metodoPago pasa a admitir NULL (= sin cobrar).
+        // Tiene que ejecutarse UNA sola vez: si se repitiera, borraría los cobros
+        // anticipados de citas futuras. Sin herramienta de migraciones (issue #21),
+        // usamos el valor por defecto de la columna como marca: si aún no es NULL,
+        // la base de datos es antigua. El ALTER va al final, así si algo falla
+        // antes, la migración se reintenta en el siguiente arranque.
+        const [colPago] = await connection.query(
+            `SELECT COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'citas' AND COLUMN_NAME = 'metodoPago'`
+        );
+        if (colPago.length > 0 && colPago[0].COLUMN_DEFAULT !== null) {
+            const [sinPagar] = await connection.query(
+                "UPDATE citas SET metodoPago = NULL WHERE metodoPago = 'sin pagar' OR metodoPago = ''"
+            );
+            // Una cita futura no puede estar cobrada todavía: su método era el valor por defecto
+            const [futuras] = await connection.query(
+                'UPDATE citas SET metodoPago = NULL WHERE fechaHora > NOW() AND metodoPago IS NOT NULL'
+            );
+            await connection.query('ALTER TABLE citas MODIFY metodoPago VARCHAR(50) NULL DEFAULT NULL');
+            console.log(`✓ Migración #12: ${sinPagar.affectedRows} cita(s) 'sin pagar' y ${futuras.affectedRows} futura(s) pasan a sin cobrar`);
+        }
 
         const migraciones = [
             { col: 'nif',  sql: 'ALTER TABLE gastos ADD COLUMN nif VARCHAR(20) DEFAULT NULL' },

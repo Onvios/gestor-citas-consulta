@@ -12,6 +12,7 @@ import {
     Legend,
 } from "recharts";
 import type { Cita } from "../types";
+import { estaCobrada } from "../utils/citas";
 import SectionHeader from "../components/common/SectionHeader";
 import StatCard from "../components/common/StatCard";
 import Card from "../components/common/Card";
@@ -50,16 +51,20 @@ export default function AnalisisPage({ citas }: Props) {
         });
     }, [citas, yearFilter, monthFilter]);
 
+    // Sesiones realizadas (cobradas o no): para el número de sesiones
     const completadas = useMemo(
         () => citasFiltradas.filter((c) => c.estado === "realizadas"),
         [citasFiltradas]
     );
 
+    // Citas cobradas: para todo lo que es dinero. Misma regla que en Ingresos (utils/citas.ts)
+    const cobradas = useMemo(() => citasFiltradas.filter(estaCobrada), [citasFiltradas]);
+
     const pendientes = useMemo(
         () => citasFiltradas.filter((c) => c.estado === "pendiente").length,
         [citasFiltradas]
     );
-    const totalIngresos = completadas.reduce((acc, c) => {
+    const totalIngresos = cobradas.reduce((acc, c) => {
         const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
         return acc + (isNaN(precio) ? 0 : precio);
     }, 0);
@@ -82,7 +87,7 @@ export default function AnalisisPage({ citas }: Props) {
     const ingresosPorMes = useMemo(() => {
         const mapa: Record<number, number> = {};
 
-        completadas.forEach((c) => {
+        cobradas.forEach((c) => {
             const mes = parseBackendDate(c.fechaHora).getMonth();
             const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
             const monto = isNaN(precio) ? 0 : precio;
@@ -95,12 +100,12 @@ export default function AnalisisPage({ citas }: Props) {
         }));
 
         return result;
-    }, [completadas]);
+    }, [cobradas]);
 
     const porTarifa = useMemo(() => {
         const mapa: Record<string, number> = {};
 
-        completadas.forEach((c) => {
+        cobradas.forEach((c) => {
             const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
             const monto = isNaN(precio) ? 0 : precio;
             mapa[c.tarifa] = (mapa[c.tarifa] || 0) + monto;
@@ -110,7 +115,7 @@ export default function AnalisisPage({ citas }: Props) {
             name,
             value,
         }));
-    }, [completadas]);
+    }, [cobradas]);
 
     return (
         <div>

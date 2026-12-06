@@ -1,4 +1,4 @@
-﻿import type { EstadoCita, Gasto, MetodoPago } from "../types";
+﻿import type { EstadoCita, FormaDePago, Gasto } from "../types";
 import { fetchWithRetry } from './fetchUtils';
 
 const API_BASE_URL = 'http://localhost:5000/api';
@@ -30,7 +30,7 @@ export interface CitaAPI {
     fechaHora: string;
     estado: EstadoCita;
     googleEventId?: string;
-    metodoPago?: MetodoPago;
+    metodoPago?: FormaDePago | null; // null = sin cobrar
 }
 
 /**
