@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import type { Tarifa, Ubicacion, Cita } from "../../types";
+import type { Tarifa, Ubicacion, Cita, FormaDePago } from "../../types";
 import Button from "../common/Button";
 import { getTimeFromBackendDate, getDateFromBackendDate } from "../../utils/format";
 import "./NuevaCitaModal.css";
@@ -40,7 +40,7 @@ export default function NuevaCitaModal({
         fecha: "",
         hora: "10:00",
         sessionType: "Presencial",
-        metodoPago: "tarjeta",
+        metodoPago: "", // "" = sin cobrar
         notas: "",
       };
     }
@@ -59,7 +59,7 @@ export default function NuevaCitaModal({
           citaEditando.ubicacion.toLowerCase() === "online"
             ? "Online"
             : "Presencial",
-        metodoPago: citaEditando.metodoPago || "efectivo",
+        metodoPago: citaEditando.metodoPago ?? "", // "" = sin cobrar
         notas: citaEditando.notas,
       };
     }
@@ -71,7 +71,7 @@ export default function NuevaCitaModal({
       fecha: today,
       hora: "10:00",
       sessionType: "Presencial",
-      metodoPago: "efectivo",
+      metodoPago: "", // una cita nueva nace sin cobrar
       notas: "",
     };
   }, [open, citaEditando, tarifas]);
@@ -137,7 +137,8 @@ export default function NuevaCitaModal({
       duracion: tarifaSeleccionada.duracion,
       ubicacion: formData.sessionType === "Online" ? "Online" : "Presencial",
       sede: sedeBase,
-      metodoPago: formData.metodoPago as "efectivo" | "tarjeta",
+      // En el <select>, "" es "Sin cobrar"; al guardar se convierte en null
+      metodoPago: formData.metodoPago ? (formData.metodoPago as FormaDePago) : null,
       notas: formData.notas.trim(),
       fechaHora: `${formData.fecha}T${formData.hora}:00`,
     };
@@ -280,9 +281,9 @@ export default function NuevaCitaModal({
                 setUserChanges({ ...userChanges, metodoPago: e.target.value })
               }
             >
-              <option value="efectivo">Efectivo</option>
-              <option value="tarjeta">Tarjeta de crédito</option>
-              <option value="sin pagar">Sin pagar</option>
+              <option value="">Sin cobrar</option>
+              <option value="efectivo">Cobrada en efectivo</option>
+              <option value="tarjeta">Cobrada con tarjeta</option>
             </select>
           </div>
 

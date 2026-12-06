@@ -270,6 +270,7 @@ export default function App() {
         notas: nuevaCita.notas,
         fechaHora: nuevaCita.fechaHora,
         estado: nuevaCita.estado,
+        metodoPago: nuevaCita.metodoPago ?? null, // antes no se enviaba y se perdía
       });
 
       const citaCreada: Cita = {

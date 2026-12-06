@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS citas (
   duracion INT NOT NULL,
   ubicacion VARCHAR(100) NOT NULL,
   sede VARCHAR(100),
-  metodoPago VARCHAR(50) DEFAULT 'efectivo',
+  metodoPago VARCHAR(50) DEFAULT NULL, -- 'efectivo' | 'tarjeta' | NULL (sin cobrar)
   notas LONGTEXT,
   fechaHora DATETIME NOT NULL,
   estado VARCHAR(50) NOT NULL,

@@ -5,6 +5,7 @@ import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
 import Card from "../components/common/Card";
 import { MESES, parseBackendDate, getTimeFromBackendDate, getDateFromBackendDate } from "../utils/format";
+import { estaCobrada } from "../utils/citas";
 import "./CalendarioPage.css";
 
 interface Props {
@@ -312,7 +313,7 @@ export default function CalendarioPage({
                       {citasDelDia.slice(0, 2).map((cita) => {
                         const tipoCita = getAppointmentDisplayType(cita);
                         const estadoClass = cita.estado === "realizadas"
-                          ? (cita.metodoPago === "sin pagar" ? "calendar-appointment--sin-pago" : "calendar-appointment--realizadas")
+                          ? (estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago")
                           : "";
 
                         return (
@@ -375,7 +376,7 @@ export default function CalendarioPage({
                         {selectedCitas.map((cita) => {
                           const tipoCita = getAppointmentDisplayType(cita);
                           const estadoClass = cita.estado === "realizadas"
-                            ? (cita.metodoPago === "sin pagar" ? "calendar-appointment--sin-pago" : "calendar-appointment--realizadas")
+                            ? (estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago")
                             : "";
                           return (
                           <div key={cita.id} className="calendar-popup__item">
@@ -398,12 +399,14 @@ export default function CalendarioPage({
                               <Button variant="secondary" onClick={() => handleDeleteCita(cita.id)}>
                                 <Trash2 size={14} />
                               </Button>
-                              {(cita.estado !== "realizadas" || cita.metodoPago === "sin pagar") && (
+                              {/* ✓ = cobrar: abre el modal de efectivo / tarjeta */}
+                              {cita.estado !== "cancelada" && !estaCobrada(cita) && (
                                 <Button variant="secondary" onClick={() => handleCompleteCita(cita.id)}>
                                   <CheckCircle2 size={14} />
                                 </Button>
                               )}
-                              {cita.estado !== "cancelada" && cita.metodoPago !== "sin pagar" && (
+                              {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
+                              {cita.estado !== "cancelada" && (
                                 <Button variant="secondary" onClick={() => handleCancelCita(cita.id)}>
                                   <XCircle size={14} />
                                 </Button>
