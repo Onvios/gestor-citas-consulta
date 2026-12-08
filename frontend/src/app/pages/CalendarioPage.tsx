@@ -23,6 +23,16 @@ interface Props {
 
 const DIA_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
+// Clase CSS según el estado de la cita (el color base lo pone el tipo: presencial u online).
+// Una sola función para el calendario y para el detalle del día.
+function claseDeEstado(cita: Cita): string {
+  if (cita.estado === "cancelada") return "calendar-appointment--cancelada";
+  if (cita.estado === "realizadas") {
+    return estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago";
+  }
+  return "";
+}
+
 function buildMonthMatrix(activeDate: Date) {
   const year = activeDate.getFullYear();
   const month = activeDate.getMonth();
@@ -255,6 +265,14 @@ export default function CalendarioPage({
                   <span className="calendar-legend__dot calendar-legend__dot--online" />
                   Online
                 </div>
+                <div className="calendar-legend__item">
+                  <span className="calendar-legend__dot calendar-legend__dot--sin-pago" />
+                  Sin cobrar
+                </div>
+                <div className="calendar-legend__item">
+                  <span className="calendar-legend__dot calendar-legend__dot--cancelada" />
+                  Cancelada
+                </div>
               </div>
             </div>
 
@@ -312,9 +330,7 @@ export default function CalendarioPage({
                     <div className="calendar-day__appointments">
                       {citasDelDia.slice(0, 2).map((cita) => {
                         const tipoCita = getAppointmentDisplayType(cita);
-                        const estadoClass = cita.estado === "realizadas"
-                          ? (estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago")
-                          : "";
+                        const estadoClass = claseDeEstado(cita);
 
                         return (
                           <div
@@ -375,9 +391,7 @@ export default function CalendarioPage({
                       <div className="calendar-popup__list">
                         {selectedCitas.map((cita) => {
                           const tipoCita = getAppointmentDisplayType(cita);
-                          const estadoClass = cita.estado === "realizadas"
-                            ? (estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago")
-                            : "";
+                          const estadoClass = claseDeEstado(cita);
                           return (
                           <div key={cita.id} className="calendar-popup__item">
                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
