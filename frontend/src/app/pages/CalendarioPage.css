@@ -162,6 +162,14 @@
   color: #9a3412;
 }
 
+/* Cancelada: gris y con borde discontinuo, sin tachar (el tachado es "realizada y cobrada") */
+.calendar-appointment--cancelada {
+  background: #f1f5f9;
+  border-style: dashed;
+  border-color: #94a3b8;
+  color: #64748b;
+}
+
 .calendar-legend {
   display: flex;
   align-items: center;
@@ -191,6 +199,15 @@
 
 .calendar-legend__dot--online {
   background: #22c55e;
+}
+
+.calendar-legend__dot--sin-pago {
+  background: #fb923c;
+}
+
+.calendar-legend__dot--cancelada {
+  background: #f1f5f9;
+  border: 1px dashed #94a3b8;
 }
 
 .calendar-day__more {

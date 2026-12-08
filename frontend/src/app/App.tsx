@@ -13,7 +13,7 @@ import MetodoPagoModal from "./components/common/MetodoPagoModal";
 import {
   ubicacionesIniciales,
 } from "./data";
-import type { Cita, Paciente, Tarifa, EstadoCita } from "./types";
+import type { Cita, Paciente, Tarifa } from "./types";
 import { generarIdentificadorPaciente } from "./utils/generarIdentificador";
 import {
   obtenerCitas,
@@ -50,6 +50,26 @@ import {
 // ¿Venimos de autorizar Google Calendar? El backend redirige con ?google_auth=success
 function vieneDeLoginGoogle(): boolean {
   return new URLSearchParams(window.location.search).get("google_auth") === "success";
+}
+
+// Única forma de pasar una cita de la API (CitaAPI) a la de la app (Cita)
+function convertirCita(c: CitaAPI): Cita {
+  return {
+    id: c.id as number,
+    usuarioId: c.usuarioId,
+    pacienteId: c.pacienteId,
+    identificador: c.identificador,
+    tarifa: c.tarifa,
+    precio: Number(c.precio), // MySQL devuelve los DECIMAL como texto
+    duracion: Number(c.duracion),
+    ubicacion: c.ubicacion,
+    sede: c.sede,
+    notas: c.notas,
+    fechaHora: c.fechaHora,
+    estado: c.estado,
+    metodoPago: c.metodoPago ?? null,
+    googleEventId: c.googleEventId,
+  };
 }
 
 export default function App() {
@@ -140,71 +160,56 @@ export default function App() {
     verificarGoogle();
   }, [currentUser, googleAutenticado, googleDisponible]);
 
-  // Cargar datos del backend al montarse la app
+  // Cargar los datos de la usuaria cada vez que cambia la sesión (al iniciarla o al
+  // abrir la app con una sesión ya abierta). Antes se cargaban una sola vez al abrir
+  // la app: si se entraba sin sesión, la API respondía 401 y tras el login el
+  // calendario salía vacío hasta recargar.
+  const usuarioId = currentUser?.id;
   useEffect(() => {
-    const cargarDatosDelBackend = async () => {
-      try {
-        // Cargar citas, pacientes y tarifas en PARALELO
-        const [citasDelBackend, pacientesDelBackend, tarifasDelBackend] = await Promise.all([
-          obtenerCitas(),
-          obtenerPacientes(),
-          obtenerTarifas(),
-        ]);
-
-        if (citasDelBackend && citasDelBackend.length > 0) {
-          const citasConvertidas = citasDelBackend
-            .filter((c: CitaAPI) => c.id !== undefined)
-            .map((c: CitaAPI) => ({
-              id: c.id as number,
-              usuarioId: c.usuarioId,
-              identificador: c.identificador,
-              tarifa: c.tarifa,
-              precio: Number(c.precio),
-              duracion: Number(c.duracion),
-              ubicacion: c.ubicacion,
-              sede: c.sede,
-              notas: c.notas,
-              fechaHora: c.fechaHora,
-              estado: (c.estado === "realizadas" || (c.estado as string) === "completada" ? "realizadas" : c.estado) as EstadoCita,
-              metodoPago: c.metodoPago,
-              googleEventId: c.googleEventId,
-            }));
-          setCitas(citasConvertidas);
-          console.log("✓ Citas cargadas del backend:", citasConvertidas.length);
-        }
-
-        if (pacientesDelBackend && pacientesDelBackend.length > 0) {
-          const pacientesConvertidos = pacientesDelBackend
+    if (!usuarioId) return;
+    // "cancelado" ignora respuestas que llegan tarde si la sesión ha cambiado
+    let cancelado = false;
+    Promise.all([obtenerCitas(), obtenerPacientes(), obtenerTarifas()])
+      .then(([citasDelBackend, pacientesDelBackend, tarifasDelBackend]) => {
+        if (cancelado) return;
+        setCitas(citasDelBackend.filter((c) => c.id !== undefined).map(convertirCita));
+        setPacientes(
+          pacientesDelBackend
             .filter((p: PacienteAPI) => p.id !== undefined)
             .map((p: PacienteAPI) => ({
               id: p.id as number,
               usuarioId: p.usuarioId,
               identificador: p.identificador,
               createdAt: p.createdAt || new Date().toISOString(),
-            }));
-          setPacientes(pacientesConvertidos);
-          console.log("✓ Pacientes cargados del backend:", pacientesConvertidos.length);
-        }
-
-        if (tarifasDelBackend && tarifasDelBackend.length > 0) {
-          const tarifasConvertidas = tarifasDelBackend
+            }))
+        );
+        setTarifas(
+          tarifasDelBackend
             .filter((t: TarifaAPI) => t.id !== undefined)
             .map((t: TarifaAPI) => ({
               id: t.id as number,
               nombre: t.nombre,
               precio: Number(t.precio),
               duracion: Number(t.duracion),
-            }));
-          setTarifas(tarifasConvertidas);
-          console.log("✓ Tarifas cargadas del backend:", tarifasConvertidas.length);
-        }
-      } catch (error) {
-        console.warn("No se pudieron cargar datos del backend, usando localStorage:", error);
-      }
+            }))
+        );
+      })
+      .catch((error) => console.warn("No se pudieron cargar los datos del backend:", error));
+    return () => {
+      cancelado = true;
     };
+  }, [usuarioId]);
 
-    cargarDatosDelBackend();
-  }, []); // Se ejecuta solo al montar
+  // Vuelve a pedir las citas al servidor. Se usa después de crear, editar, importar o
+  // sincronizar: el servidor es quien calcula el estado real (p. ej. "realizada").
+  const recargarCitas = async () => {
+    try {
+      const citasDelBackend = await obtenerCitas();
+      setCitas(citasDelBackend.filter((c) => c.id !== undefined).map(convertirCita));
+    } catch (error) {
+      console.warn("No se pudieron recargar las citas:", error);
+    }
+  };
 
   const obtenerOCrearPaciente = async (identificador: string, usuarioId: string) => {
     const normalizado = identificador.trim().toUpperCase();
@@ -296,6 +301,10 @@ export default function App() {
           setTimeout(() => setGoogleAuthNotification(null), 4000);
         }
       }
+
+      // La pantalla ya muestra la cita (actualización optimista); ahora se corrige
+      // con lo que devuelve el servidor (estado calculado, googleEventId...)
+      await recargarCitas();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       throw new Error(errorMsg); // Rechazar la promesa para que el modal maneje el error
@@ -356,14 +365,12 @@ export default function App() {
           console.warn("No se pudo sincronizar con Google Calendar:", errorMsg);
         }
       }
+
+      // Corregir la actualización optimista con el estado real del servidor
+      await recargarCitas();
     } catch (error) {
-      // Si hay error, revertir el estado local recarguando desde el backend
-      try {
-        const citasActualizadas = await obtenerCitas();
-        setCitas(citasActualizadas);
-      } catch (reloadError) {
-        console.error("Error al recargar citas:", reloadError);
-      }
+      // Si hay error, deshacer el cambio local volviendo a cargar desde el backend
+      await recargarCitas();
       
       const errorMsg = error instanceof Error ? error.message : String(error);
       throw new Error(errorMsg); // Rechazar la promesa para que el modal maneje el error
@@ -514,8 +521,7 @@ export default function App() {
       const resultado = await importarEventosDeGoogle(currentUser.id);
       
       // Recargar las citas después de importar
-      const citasActualizadas = await obtenerCitas();
-      setCitas(citasActualizadas);
+      await recargarCitas();
       
       const citasImportadas = (resultado.citasImportadas as Array<{id: number; summary: string; fecha: string}>) || [];
       const mensaje = (resultado as Record<string, unknown>).mensaje || "Operación completada";
@@ -549,8 +555,7 @@ export default function App() {
       const resultado = await sincronizarCambiosDeGoogle(currentUser.id);
       
       // Recargar las citas después de sincronizar
-      const citasActualizadas = await obtenerCitas();
-      setCitas(citasActualizadas);
+      await recargarCitas();
       
       const cambiosActualizados = (resultado.cambiosActualizados as number) || 0;
       const citasEliminadas = (resultado.citasEliminadas as number) || 0;
@@ -607,6 +612,10 @@ export default function App() {
     } catch (error) {
       console.warn("Error al cerrar sesión en el servidor:", error);
     }
+    // Que no se queden en memoria los datos de la usuaria anterior
+    setCitas([]);
+    setPacientes([]);
+    setTarifas([]);
     setCurrentUser(null);
   };
 
