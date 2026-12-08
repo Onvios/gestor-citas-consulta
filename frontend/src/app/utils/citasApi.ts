@@ -1,7 +1,6 @@
 ﻿import type { EstadoCita, FormaDePago, Gasto } from "../types";
 import { fetchWithRetry } from './fetchUtils';
-
-const API_BASE_URL = 'http://localhost:5000/api';
+import { API_BASE_URL } from './api';
 
 // Configuración pública del servidor (qué integraciones están activas)
 export interface ConfigAPI {

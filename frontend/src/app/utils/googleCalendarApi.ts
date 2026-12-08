@@ -1,4 +1,5 @@
 import { fetchWithRetry } from './fetchUtils';
+import { API_BASE_URL } from './api';
 
 interface GoogleResponse {
     authUrl?: string;
@@ -8,8 +9,6 @@ interface GoogleResponse {
     eventos?: unknown[];
     [key: string]: unknown;
 }
-
-const API_BASE_URL = 'http://localhost:5000/api';
 
 /**
  * Obtener URL de autenticación con Google
