@@ -1,6 +1,5 @@
 import { fetchWithRetry } from './fetchUtils';
-
-const API_BASE_URL = 'http://localhost:5000/api';
+import { API_BASE_URL } from './api';
 
 // Usuario tal como lo devuelve el backend (nunca incluye la contraseña)
 export interface Usuario {
