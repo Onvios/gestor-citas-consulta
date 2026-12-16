@@ -31,20 +31,20 @@
 .ingresos-filtro-group label {
   font-size: 14px;
   font-weight: 600;
-  color: #334155;
+  color: var(--color-text);
 }
 
 .ingresos-filtro-group select {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-border);
   border-radius: 14px;
   padding: 10px 12px;
-  background: white;
+  background: var(--color-surface);
   font-size: 15px;
 }
 
 .ingresos-resumen-filtro {
   margin-left: auto;
-  color: #475569;
+  color: var(--color-text-muted);
   font-size: 15px;
   padding-bottom: 10px;
 }
@@ -62,8 +62,8 @@
 
 .stats-grid .card {
   width: 100%;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
@@ -80,17 +80,17 @@
 .ingresos-table th,
 .ingresos-table td {
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border-soft);
   text-align: left;
 }
 
 .ingresos-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
 }
 
 .ingresos-empty {
   text-align: center !important;
-  color: #64748b;
+  color: var(--color-text-muted);
   padding: 30px 20px !important;
 }

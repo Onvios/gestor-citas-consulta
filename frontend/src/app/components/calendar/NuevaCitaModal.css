@@ -14,7 +14,7 @@
   max-width: 700px;
   max-height: 90vh;
   overflow-y: auto;
-  background: white;
+  background: var(--color-surface);
   border-radius: 28px;
   padding: 24px;
 }
@@ -53,16 +53,16 @@
 .modal__form select,
 .modal__form textarea {
   width: 100%;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-border);
   border-radius: 16px;
   padding: 12px 14px;
   font-size: 15px;
 }
 
 .modal__select {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   border-color: #94a3b8;
-  color: #0f172a;
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -91,6 +91,6 @@
 .modal__helper-text {
   display: block;
   margin-top: 8px;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
 }

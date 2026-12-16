@@ -13,9 +13,9 @@
     gap: 16px;
     align-items: end;
     padding: 20px;
-    background: #f3f0ff;
+    background: var(--color-surface);
     border-radius: 16px;
-    border: 1px solid #e9d5ff;
+    border: 1px solid var(--color-border-soft);
 }
 
 .reportes-filtro-group {
@@ -36,8 +36,8 @@
     padding: 12px 14px;
     border: 2px solid #ddd6fe;
     border-radius: 10px;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
@@ -91,7 +91,7 @@
 .report-card h3 {
     margin: 0 0 16px;
     font-size: 22px;
-    color: #0f172a;
+    color: var(--color-text);
 }
 
 .chart-box {
