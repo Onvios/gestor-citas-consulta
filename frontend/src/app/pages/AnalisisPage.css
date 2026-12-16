@@ -25,7 +25,7 @@
 
 .reportes-filtro-group label {
     font-weight: 700;
-    color: #6d28d9;
+    color: var(--color-text-muted);
     font-size: 14px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -34,7 +34,7 @@
 .reportes-filtro-group select {
     width: 100%;
     padding: 12px 14px;
-    border: 2px solid #ddd6fe;
+    border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-surface);
     color: var(--color-text);
@@ -42,18 +42,16 @@
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(109, 40, 217, 0.08);
 }
 
 .reportes-filtro-group select:hover {
-    border-color: #c4b5fd;
-    box-shadow: 0 4px 8px rgba(109, 40, 217, 0.12);
+    border-color: var(--color-primary);
 }
 
 .reportes-filtro-group select:focus {
-    outline: none;
-    border-color: #a78bfa;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+    border-color: var(--color-primary);
 }
 
 .reportes-resumen-filtro {
@@ -61,15 +59,14 @@
     align-items: center;
     justify-content: flex-end;
     padding: 12px 16px;
-    background: rgba(168, 85, 247, 0.1);
+    background: var(--color-primary-soft);
     border-radius: 10px;
-    color: #6d28d9;
+    color: var(--color-primary-strong);
     font-weight: 600;
-    border: 1px solid #ddd6fe;
 }
 
 .reportes-resumen-filtro strong {
-    color: #4c1d95;
+    color: var(--color-primary-strong);
     font-size: 16px;
 }
 

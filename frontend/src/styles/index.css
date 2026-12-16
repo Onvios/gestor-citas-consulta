@@ -30,10 +30,12 @@ textarea {
   font: inherit;
 }
 
-/* Foco visible solo al navegar con teclado */
+/* Foco visible solo al navegar con teclado.
+   Se usa outline (no box-shadow) porque el modo de alto contraste
+   de Windows elimina las sombras. */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: var(--focus-outline);
+  outline-offset: 2px;
 }
 
 .app-layout {

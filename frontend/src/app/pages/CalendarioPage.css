@@ -64,6 +64,11 @@
   text-align: left;
 }
 
+/* Contorno hacia dentro: los días vecinos no lo tapan */
+.calendar-day:focus-visible {
+  outline-offset: -3px;
+}
+
 .calendar-day--empty {
   background: transparent;
   border: none;
@@ -153,6 +158,11 @@
 .calendar-appointment--realizadas {
   opacity: 0.6;
   text-decoration: line-through;
+}
+
+/* La hora hereda el color de la cita para no perder contraste con la opacidad */
+.calendar-appointment--sin-pago .calendar-appointment__meta {
+  color: inherit;
 }
 
 .calendar-appointment--sin-pago {

@@ -62,16 +62,17 @@
 
 .gastos-form-group input::placeholder,
 .gastos-form-group textarea::placeholder {
-  color: var(--color-border);
+  color: var(--color-text-muted);
 }
 
 .gastos-form-group input:focus,
 .gastos-form-group select:focus,
 .gastos-form-group textarea:focus {
-  outline: none;
-  border-color: #ec4899;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+  box-shadow: none;
   background: var(--color-surface);
-  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08);
 }
 
 .gastos-form-actions {
@@ -122,9 +123,10 @@
 }
 
 .gastos-filtro-group select:focus {
-  outline: none;
-  border-color: #ec4899;
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.08);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+  box-shadow: none;
 }
 
 .gastos-resumen-filtro {

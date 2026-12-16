@@ -47,9 +47,10 @@
 }
 
 .login-input:focus {
-  outline: none;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: none;
 }
 
 .login-error {

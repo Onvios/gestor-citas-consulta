@@ -1,7 +1,11 @@
 .sidebar {
   width: 232px;
   flex-shrink: 0;
-  min-height: 100vh;
+  /* Fija a la altura de la ventana: "Cerrar sesión" siempre visible */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   background: var(--color-primary);
   color: var(--color-sidebar-text);
   padding: 28px 18px;
@@ -44,6 +48,11 @@
   border-radius: var(--radius-sm);
   font-size: 14px;
   transition: background 0.2s ease;
+}
+
+/* Sobre el verde, el foco en blanco para que se vea */
+.sidebar :focus-visible {
+  outline-color: var(--color-on-primary);
 }
 
 .sidebar__link:hover {
