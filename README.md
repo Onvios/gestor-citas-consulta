@@ -44,7 +44,18 @@ docker compose up
 - Frontend: http://localhost:5175
 - API: http://localhost:5000
 
-Usuarios de demostración: `demo / demo` (Sede Centro) y `demo2 / demo2` (Sede Norte).
+La primera vez, con los contenedores ya arrancados, crea los usuarios de demostración desde otra terminal:
+
+```bash
+docker compose exec backend node seed-usuarios.js
+```
+
+Usuarios de demostración (el login pide email):
+
+| Email | Contraseña | Sede |
+|---|---|---|
+| `demo@ejemplo.com` | `demo` | Sede Centro |
+| `demo2@ejemplo.com` | `demo2` | Sede Norte |
 
 Para conectar Google Calendar, sigue [docs/GOOGLE_CLOUD_CONFIGURACION.md](docs/GOOGLE_CLOUD_CONFIGURACION.md).
 

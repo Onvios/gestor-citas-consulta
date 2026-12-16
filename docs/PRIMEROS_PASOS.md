@@ -37,10 +37,10 @@ docker-compose up
 Presiona Enter y **ESPERA** (la primera vez tarda unos minutos descargando imágenes).
 
 Verás mensajes verdes. Cuando veas:
-- `✓ Servidor corriendo en puerto 5001`
-- `Local: http://localhost:5173`
+- `✓ Servidor corriendo en puerto 5000`
+- `Local: http://localhost:5173` (es el puerto dentro del contenedor)
 
-Entonces abre tu navegador en: **http://localhost:5173**
+Entonces abre tu navegador en: **http://localhost:5175** (Docker publica el frontend en el 5175)
 
 **¡LISTO!**
 
@@ -120,14 +120,20 @@ Cuando veas una URL (`http://localhost:5173`) → ¡Listo!
 
 ## 🔑 Login (Primera Vez)
 
-Cuando la app abre, entra con:
+La primera vez hay que crear los usuarios de demostración (con los contenedores arrancados):
+
+```bash
+docker compose exec backend node seed-usuarios.js
+```
+
+Después entra con:
 
 **Opción 1 (Sede Centro):**
-- Usuario: `demo`
+- Email: `demo@ejemplo.com`
 - Contraseña: `demo`
 
 **Opción 2 (Sede Norte):**
-- Usuario: `demo2`
+- Email: `demo2@ejemplo.com`
 - Contraseña: `demo2`
 
 ---
