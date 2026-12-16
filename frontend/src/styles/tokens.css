@@ -1,0 +1,47 @@
+/*
+ * Tokens de diseño (estilo "Sereno").
+ * Todas las decisiones visuales viven aquí como variables CSS:
+ * para cambiar un color en toda la app basta con tocar una línea.
+ */
+:root {
+  /* Superficies */
+  --color-bg: #f7f4ee;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fbfaf6;
+
+  /* Bordes */
+  --color-border: #d9d2c3;
+  --color-border-soft: #efebe3;
+
+  /* Texto */
+  --color-text: #26302a;
+  --color-text-muted: #5c6b62;
+
+  /* Color principal (verde salvia) */
+  --color-primary: #3f5e4e;
+  --color-primary-strong: #2b4236;
+  --color-primary-soft: #e7efe9;
+  --color-on-primary: #ffffff;
+
+  /* Barra lateral */
+  --color-sidebar-text: #e6ede8;
+  --color-sidebar-muted: #d5e0d9;
+
+  /* Estados */
+  --color-chip: #eae5da;
+  --color-warning-bg: #f8e7dd;
+  --color-warning-text: #8a3f1e;
+  --color-danger: #9a4a26;
+
+  /* Tipografía */
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+
+  /* Formas */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgba(38, 48, 42, 0.06);
+  --focus-ring: 0 0 0 3px rgba(63, 94, 78, 0.35);
+}
