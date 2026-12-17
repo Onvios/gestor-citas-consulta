@@ -11,11 +11,46 @@
   padding: 28px 18px;
   display: flex;
   flex-direction: column;
+  transition: width 0.2s ease;
+}
+
+/* Sin animación para quien la desactiva en el sistema */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
+.sidebar__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 32px;
 }
 
 .sidebar__brand {
-  margin-bottom: 32px;
+  min-width: 0;
   padding: 0 10px;
+}
+
+.sidebar__toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-sidebar-text);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.sidebar__toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sidebar__brand h1 {
@@ -112,7 +147,37 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* Ventanas estrechas: solo iconos */
+/* Barra contraída (botón) y ventanas estrechas: solo iconos.
+   Las mismas reglas se repiten en los dos bloques porque una clase
+   y una media query no se pueden combinar en un solo selector. */
+.sidebar--collapsed {
+  width: 72px;
+  padding: 20px 10px;
+  align-items: center;
+}
+
+.sidebar--collapsed .sidebar__top {
+  justify-content: center;
+}
+
+.sidebar--collapsed .sidebar__brand,
+.sidebar--collapsed .sidebar__user,
+.sidebar--collapsed .sidebar__link span,
+.sidebar--collapsed .sidebar__logout span {
+  display: none;
+}
+
+.sidebar--collapsed .sidebar__link {
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.sidebar--collapsed .sidebar__logout {
+  width: 48px;
+}
+
 @media (max-width: 900px) {
   .sidebar {
     width: 72px;
@@ -123,8 +188,13 @@
   .sidebar__brand,
   .sidebar__user,
   .sidebar__link span,
-  .sidebar__logout span {
+  .sidebar__logout span,
+  .sidebar__toggle {
     display: none;
+  }
+
+  .sidebar__top {
+    margin-bottom: 0;
   }
 
   .sidebar__link {
