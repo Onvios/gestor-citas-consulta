@@ -38,7 +38,7 @@ interface Formulario {
   notas: string;
 }
 
-function valoresIniciales(citaEditando: Cita | null, tarifas: Tarifa[]): Formulario {
+function valoresIniciales(citaEditando: Cita | null, tarifas: Tarifa[], citas: Cita[]): Formulario {
   if (citaEditando) {
     // Funciones de texto puro para no pasar por zonas horarias
     return {
@@ -53,11 +53,13 @@ function valoresIniciales(citaEditando: Cita | null, tarifas: Tarifa[]): Formula
   }
   const hoy = new Date();
   const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+  // Se propone la primera hora libre de hoy (10:00 si están todas ocupadas)
+  const ocupadas = horasOcupadas(citas, fecha);
   return {
     identificador: "",
     tarifa: tarifas[0]?.nombre ?? "",
     fecha,
-    hora: "10:00",
+    hora: HORAS.find((h) => !ocupadas.has(h)) ?? "10:00",
     modalidad: "Presencial",
     cobro: "", // una cita nueva nace sin cobrar
     notas: "",
@@ -87,7 +89,7 @@ export default function NuevaCitaModal({
   getNuevoIdentificador,
   usuarioId,
 }: Props) {
-  const [form, setForm] = useState<Formulario>(() => valoresIniciales(citaEditando, tarifas));
+  const [form, setForm] = useState<Formulario>(() => valoresIniciales(citaEditando, tarifas, citas));
   const [otraHora, setOtraHora] = useState(() => !HORAS.includes(form.hora));
   // Las notas se muestran plegadas para que todo quepa sin scroll; si ya hay notas, abiertas
   const [mostrarNotas, setMostrarNotas] = useState(() => form.notas.trim() !== "");
