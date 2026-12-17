@@ -102,7 +102,6 @@ export function useGoogleCalendar(usuarioId: string) {
       const resultado = await importarEventosDeGoogle(usuarioId);
       await alTerminar();
 
-      const citasImportadas = (resultado.citasImportadas as Array<unknown>) || [];
       const mensaje = (resultado as Record<string, unknown>).mensaje || "Operación completada";
       alert(mensaje);
     } catch (error) {
