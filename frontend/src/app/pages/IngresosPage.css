@@ -6,9 +6,9 @@
 
 .privacy-box {
   margin-bottom: 24px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary-strong);
   border-radius: 18px;
   padding: 16px;
 }

@@ -33,6 +33,24 @@
   --color-warning-text: #8a3f1e;
   --color-danger: #9a4a26;
 
+  /* Tipos y estados de cita (calendario) */
+  --cita-presencial-bg: var(--color-primary);
+  --cita-presencial-text: var(--color-on-primary);
+  /* Online: azul pizarra, para no confundirse con el verde ni con el blanco */
+  --cita-online-bg: #dce7f2;
+  --cita-online-border: #7fa0c2;
+  --cita-online-text: #1f3e5c;
+  /* Sin cobrar: terracota intenso, es lo que pide acción */
+  --cita-sincobrar-bg: #a84e28;
+  --cita-sincobrar-border: #a84e28;
+  --cita-sincobrar-text: #ffffff;
+  --cita-cancelada-bg: var(--color-border-soft);
+  --cita-cancelada-border: #a39c8e;
+  --cita-cancelada-text: var(--color-text-muted);
+  --cita-realizada-bg: var(--color-surface);
+  --cita-realizada-border: var(--color-border);
+  --cita-realizada-text: var(--color-text-muted);
+
   /* Tipografía */
   --font-display: "Fraunces Variable", Georgia, serif;
   --font-body: "DM Sans Variable", system-ui, sans-serif;

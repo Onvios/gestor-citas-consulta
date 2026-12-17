@@ -23,6 +23,22 @@ interface Props {
 
 const DIA_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
+// true si la cita ya se hizo y está cobrada: se muestra atenuada
+function estaTerminada(cita: Cita): boolean {
+  return cita.estado === "realizadas" && estaCobrada(cita);
+}
+
+// Texto oculto que dice el estado a los lectores de pantalla
+// (el color solo se ve; esto se oye). El estado manda sobre el tipo.
+function EstadoOculto({ cita }: { cita: Cita }) {
+  let texto = "";
+  if (cita.estado === "cancelada") texto = "Cancelada";
+  else if (estaTerminada(cita)) texto = "Realizada y cobrada";
+  else if (cita.estado === "realizadas") texto = "Sin cobrar";
+  else if (getAppointmentDisplayType(cita) === "online") texto = "Online";
+  return texto ? <span className="sr-only">{texto}: </span> : null;
+}
+
 // Clase CSS según el estado de la cita (el color base lo pone el tipo: presencial u online).
 // Una sola función para el calendario y para el detalle del día.
 function claseDeEstado(cita: Cita): string {
@@ -161,7 +177,7 @@ export default function CalendarioPage({
 
   const handleImportarEventos = async () => {
     if (!googleAutenticado) {
-      alert("⚠️ Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
+      alert("Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
       return;
     }
     if (!onImportarEventos) {
@@ -181,7 +197,7 @@ export default function CalendarioPage({
 
   const handleSincronizarCambios = async () => {
     if (!googleAutenticado) {
-      alert("⚠️ Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
+      alert("Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
       return;
     }
     if (!onSincronizarCambios) {
@@ -270,6 +286,10 @@ export default function CalendarioPage({
                   Sin cobrar
                 </div>
                 <div className="calendar-legend__item">
+                  <span className="calendar-legend__dot calendar-legend__dot--realizadas" />
+                  Realizada y cobrada
+                </div>
+                <div className="calendar-legend__item calendar-legend__item--cancelada">
                   <span className="calendar-legend__dot calendar-legend__dot--cancelada" />
                   Cancelada
                 </div>
@@ -341,7 +361,10 @@ export default function CalendarioPage({
                               handleSelectAppointment(cita, key);
                             }}
                           >
-                            <div className="calendar-appointment__title">{cita.identificador}</div>
+                            <div className="calendar-appointment__title">
+                              <EstadoOculto cita={cita} />
+                              {cita.identificador}
+                            </div>
                             <div className="calendar-appointment__meta">
                               {getTimeFromBackendDate(cita.fechaHora)}
                             </div>
@@ -374,6 +397,8 @@ export default function CalendarioPage({
                     </div>
                     <button
                       type="button"
+                      aria-label="Cerrar"
+                      title="Cerrar"
                       className="calendar-popup__close"
                       onClick={() => {
                         setSelectedDate(null);
@@ -407,22 +432,22 @@ export default function CalendarioPage({
                             </div>
 
                             <div className="calendar-popup__actions">
-                              <Button variant="secondary" onClick={() => onEditCita(cita)}>
-                                <Pencil size={14} />
+                              <Button variant="secondary" type="button" aria-label="Editar" title="Editar" onClick={() => onEditCita(cita)}>
+                                <Pencil size={14} aria-hidden="true" />
                               </Button>
-                              <Button variant="secondary" onClick={() => handleDeleteCita(cita.id)}>
-                                <Trash2 size={14} />
+                              <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita.id)}>
+                                <Trash2 size={14} aria-hidden="true" />
                               </Button>
-                              {/* ✓ = cobrar: abre el modal de efectivo / tarjeta */}
+                              {/* Cobrar: abre el modal de efectivo / tarjeta */}
                               {cita.estado !== "cancelada" && !estaCobrada(cita) && (
-                                <Button variant="secondary" onClick={() => handleCompleteCita(cita.id)}>
-                                  <CheckCircle2 size={14} />
+                                <Button variant="secondary" type="button" aria-label="Cobrar" title="Cobrar" onClick={() => handleCompleteCita(cita.id)}>
+                                  <CheckCircle2 size={14} aria-hidden="true" />
                                 </Button>
                               )}
                               {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
                               {cita.estado !== "cancelada" && (
-                                <Button variant="secondary" onClick={() => handleCancelCita(cita.id)}>
-                                  <XCircle size={14} />
+                                <Button variant="secondary" type="button" aria-label="Cancelar cita" title="Cancelar cita" onClick={() => handleCancelCita(cita.id)}>
+                                  <XCircle size={14} aria-hidden="true" />
                                 </Button>
                               )}
                             </div>

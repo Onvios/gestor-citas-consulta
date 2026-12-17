@@ -1,5 +1,5 @@
 .modal--metodo-pago {
-  max-width: 500px;
+  max-width: 440px;
 }
 
 .modal--metodo-pago .modal__body {
@@ -22,49 +22,21 @@
 
 .metodo-pago-btn {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px 16px;
-  border: 2px solid var(--color-border-soft);
-  border-radius: 12px;
+  height: 56px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
+  color: var(--color-text);
   cursor: pointer;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  transition: all 0.2s;
-  gap: 8px;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .metodo-pago-btn:hover {
-  border-color: var(--color-border);
-  background: var(--color-surface-muted);
-}
-
-.metodo-pago-btn--efectivo:hover {
-  border-color: #22c55e;
-  background: #f0fdf4;
-  color: #16a34a;
-}
-
-.metodo-pago-btn--tarjeta:hover {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.metodo-pago-btn--efectivo.active,
-.metodo-pago-btn--efectivo:focus {
-  border-color: #22c55e;
-  background: #f0fdf4;
-  color: #16a34a;
-  outline: none;
-}
-
-.metodo-pago-btn--tarjeta.active,
-.metodo-pago-btn--tarjeta:focus {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  color: #d97706;
-  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }

@@ -59,9 +59,9 @@ export default function AjustesPage({
             <h3>Google Calendar</h3>
             {googleAutenticado ? (
               <div>
-                <p>✓ Conectado exitosamente con Google Calendar</p>
+                <p>Conectado con Google Calendar</p>
                 <p style={{ margin: "10px 0", fontWeight: "bold" }}>
-                  📧 {googleEmail}
+                  {googleEmail}
                 </p>
                 <p>Las citas se sincronizarán automáticamente.</p>
               </div>

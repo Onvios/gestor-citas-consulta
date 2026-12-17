@@ -30,6 +30,19 @@ textarea {
   font: inherit;
 }
 
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Foco visible solo al navegar con teclado.
    Se usa outline (no box-shadow) porque el modo de alto contraste
    de Windows elimina las sombras. */

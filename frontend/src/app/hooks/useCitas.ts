@@ -100,10 +100,10 @@ export function useCitas(usuarioId: string, google: OpcionesGoogle) {
       if (google.activo) {
         try {
           await sincronizarCitaAGoogle(usuarioId, String(response.id), citaCreada);
-          google.notificar("✓ Cita sincronizada a Google Calendar");
+          google.notificar("Cita sincronizada a Google Calendar");
         } catch (error) {
           console.warn("No se pudo sincronizar con Google Calendar:", mensajeDe(error));
-          google.notificar(`⚠️ Cita creada, pero no se pudo sincronizar a Google Calendar: ${mensajeDe(error)}`, 4000);
+          google.notificar(`Cita creada, pero no se pudo sincronizar a Google Calendar: ${mensajeDe(error)}`, 4000);
         }
       }
 
@@ -163,7 +163,7 @@ export function useCitas(usuarioId: string, google: OpcionesGoogle) {
         await eliminarCitaDeGoogle(usuarioId, cita.googleEventId);
       } catch (error) {
         console.warn("No se pudo eliminar de Google Calendar:", mensajeDe(error));
-        google.notificar(`⚠️ Cita eliminada, pero error en Google Calendar: ${mensajeDe(error)}`, 4000);
+        google.notificar(`Cita eliminada, pero error en Google Calendar: ${mensajeDe(error)}`, 4000);
       }
     }
 

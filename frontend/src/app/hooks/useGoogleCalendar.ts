@@ -8,7 +8,7 @@ import {
 } from "../utils/googleCalendarApi";
 
 const MENSAJE_SIN_AUTENTICAR =
-  "⚠️ No estás autenticado con Google Calendar.\n\nPor favor:\n1. Ve a Ajustes\n2. Click en 'Conectar Google Calendar'\n3. Completa la autenticación\n4. Vuelve al Calendario e intenta de nuevo";
+  "No estás autenticado con Google Calendar.\n\nPor favor:\n1. Ve a Ajustes\n2. Click en 'Conectar Google Calendar'\n3. Completa la autenticación\n4. Vuelve al Calendario e intenta de nuevo";
 
 // ¿Venimos de autorizar Google Calendar? El backend redirige con ?google_auth=success
 function vieneDeLoginGoogle(): boolean {
@@ -37,7 +37,7 @@ export function useGoogleCalendar(usuarioId: string) {
   const activo = disponible && autenticado;
 
   const [aviso, setAviso] = useState<string | null>(() =>
-    vieneDeLoginGoogle() ? "✓ ¡Conectado exitosamente con Google Calendar!" : null
+    vieneDeLoginGoogle() ? "¡Conectado exitosamente con Google Calendar!" : null
   );
   const notificar = (texto: string, ms = 2000) => {
     setAviso(texto);
@@ -86,10 +86,10 @@ export function useGoogleCalendar(usuarioId: string) {
   const desconectar = async () => {
     try {
       await desconectarDeGoogle(usuarioId);
-      notificar("✓ Desconectado de Google Calendar");
+      notificar("Desconectado de Google Calendar");
     } catch (error) {
       console.error("Error al desconectar de Google Calendar:", error);
-      notificar("⚠️ Desconectado (con algunos errores)");
+      notificar("Desconectado (con algunos errores)");
     }
     // Aunque falle el servidor, en este navegador se da por desconectada
     setAutenticado(false);
@@ -102,16 +102,15 @@ export function useGoogleCalendar(usuarioId: string) {
       const resultado = await importarEventosDeGoogle(usuarioId);
       await alTerminar();
 
-      const citasImportadas = (resultado.citasImportadas as Array<unknown>) || [];
       const mensaje = (resultado as Record<string, unknown>).mensaje || "Operación completada";
-      alert(citasImportadas.length === 0 ? mensaje : `✓ ${mensaje}`);
+      alert(mensaje);
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       if (errorMsg.includes("401") || errorMsg.includes("autenticado")) {
         alert(MENSAJE_SIN_AUTENTICAR);
       } else {
         console.error("Error al importar eventos:", error);
-        alert("❌ Error al importar eventos:\n\n" + errorMsg);
+        alert("Error al importar eventos:\n\n" + errorMsg);
       }
     }
   };
@@ -128,7 +127,7 @@ export function useGoogleCalendar(usuarioId: string) {
         alert("No hay cambios para sincronizar");
         return;
       }
-      let mensaje = "✓ Sincronización completada";
+      let mensaje = "Sincronización completada";
       if (actualizadas > 0) {
         mensaje += `\n- ${actualizadas} cita${actualizadas > 1 ? "s" : ""} actualizada${actualizadas > 1 ? "s" : ""}`;
       }
@@ -142,7 +141,7 @@ export function useGoogleCalendar(usuarioId: string) {
         alert(MENSAJE_SIN_AUTENTICAR);
       } else {
         console.error("Error al sincronizar cambios:", error);
-        alert("❌ Error al sincronizar cambios:\n\n" + errorMsg);
+        alert("Error al sincronizar cambios:\n\n" + errorMsg);
       }
     }
   };
