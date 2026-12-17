@@ -35,7 +35,7 @@ function EstadoOculto({ cita }: { cita: Cita }) {
   if (cita.estado === "cancelada") texto = "Cancelada";
   else if (estaTerminada(cita)) texto = "Realizada y cobrada";
   else if (cita.estado === "realizadas") texto = "Sin cobrar";
-  else if (getAppointmentDisplayType(cita) === "online") texto = "Online";
+  // La modalidad (Online / Presencial) ya se ve escrita junto a la hora
   return texto ? <span className="sr-only">{texto}: </span> : null;
 }
 
@@ -366,7 +366,7 @@ export default function CalendarioPage({
                               {cita.identificador}
                             </div>
                             <div className="calendar-appointment__meta">
-                              {getTimeFromBackendDate(cita.fechaHora)}
+                              {getTimeFromBackendDate(cita.fechaHora)} · {tipoCita === "online" ? "Online" : "Presencial"}
                             </div>
                           </div>
                         );
