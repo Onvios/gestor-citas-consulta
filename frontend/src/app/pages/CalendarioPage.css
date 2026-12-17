@@ -136,7 +136,8 @@
   color: inherit;
 }
 
-.calendar-appointment__check {
+/* Icono que acompaña al color (✓, cámara, €): no depender solo del color */
+.calendar-appointment__icon {
   margin-right: 4px;
   vertical-align: -1px;
 }
@@ -194,8 +195,9 @@
 }
 
 .calendar-legend__dot {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
   border-radius: 999px;
   display: inline-block;
 }

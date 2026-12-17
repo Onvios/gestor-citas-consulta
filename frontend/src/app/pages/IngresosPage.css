@@ -7,7 +7,7 @@
 .privacy-box {
   margin-bottom: 24px;
   background: var(--color-primary-soft);
-  border: 1px solid var(--cita-online-border);
+  border: 1px solid var(--color-border);
   color: var(--color-primary-strong);
   border-radius: 18px;
   padding: 16px;
