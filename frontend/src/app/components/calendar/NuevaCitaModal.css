@@ -1,7 +1,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(38, 48, 42, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -59,38 +59,164 @@
   font-size: 15px;
 }
 
-.modal__select {
-  background: var(--color-surface-muted);
-  border-color: #94a3b8;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.modal__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 .modal__actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
 }
 
-.modal__identifier-row {
+/* ---- Nueva cita / Editar cita: dos columnas, sin scroll ---- */
+
+.modal--cita {
+  max-width: 940px;
+  background: var(--color-bg);
+  border-radius: 22px;
+  padding: 20px 26px;
+}
+
+.nc-cabecera {
   display: flex;
-  gap: 12px;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
 }
 
-.modal__identifier-row input {
-  flex: 1;
+.nc-cabecera h3 {
+  margin: 0;
+  font-size: 24px;
 }
 
-.modal__helper-text {
-  display: block;
-  margin-top: 8px;
-  color: var(--color-text-muted);
+.nc-resumen {
+  margin: 2px 0 0;
   font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.nc-cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-chip);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.nc-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.nc-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.nc-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nc-campo > label,
+.nc-etiqueta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.nc-campo input:not([type="radio"]),
+.nc-campo textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.nc-campo textarea {
+  resize: none;
+}
+
+.nc-fila {
+  display: flex;
+  gap: 8px;
+}
+
+.nc-fila input {
+  flex: 1;
+  min-width: 0;
+}
+
+.nc-fila .btn {
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.nc-tarifa__nombre {
+  font-weight: 600;
+}
+
+.nc-tarifa__detalle {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.nc-otra-hora {
+  margin-top: 4px;
+}
+
+.nc-aviso {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-warning-text);
+}
+
+.nc-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.nc-enlace {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Compacto para que quepa en pantallas de unos 600 px de alto */
+.modal--cita .opciones--tarjetas .opciones__caja {
+  padding: 8px 12px;
+}
+
+.modal--cita .opciones--rejilla {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.modal--cita .minical__dia {
+  height: 26px;
+}
+
+/* Pantallas estrechas: una sola columna (aquí sí puede haber scroll) */
+@media (max-width: 860px) {
+  .nc-columnas {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,0 +1,105 @@
+.opciones__item {
+  display: block;
+  cursor: pointer;
+}
+
+.opciones__caja {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--color-text);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+/* Foco de teclado: el radio está oculto, así que se marca la caja visible */
+.opciones__item input:focus-visible + .opciones__caja {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+/* Segmentado: botones pegados dentro de una pista (Modalidad, Cobro) */
+.opciones--segmentado {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-chip);
+  border-radius: var(--radius-sm);
+}
+
+.opciones--segmentado .opciones__item {
+  flex: 1;
+}
+
+.opciones--segmentado .opciones__caja {
+  justify-content: center;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+}
+
+.opciones--segmentado input:checked + .opciones__caja {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(38, 48, 42, 0.14);
+}
+
+/* Tarjetas: una opción por fila (tipo de sesión con precio y duración) */
+.opciones--tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.opciones--tarjetas .opciones__caja {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.opciones--tarjetas input:checked + .opciones__caja {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+/* Rejilla: horas */
+.opciones--rejilla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.opciones--rejilla .opciones__caja {
+  justify-content: center;
+  height: 34px;
+  font-size: 13px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.opciones--rejilla input:checked + .opciones__caja {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+/* Hora ocupada: tachada y sin poder elegirse */
+.opciones__item:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.opciones--rejilla input:disabled + .opciones__caja {
+  background: var(--color-border-soft);
+  border-style: dashed;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.opciones__item:hover input:not(:checked):not(:disabled) + .opciones__caja {
+  border-color: var(--color-primary);
+}

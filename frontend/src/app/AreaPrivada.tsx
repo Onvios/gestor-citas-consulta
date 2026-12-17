@@ -110,11 +110,14 @@ export default function AreaPrivada({ usuario, onLogout }: Props) {
       </main>
 
       <NuevaCitaModal
+        // Igual que TarifaModal: una key por apertura reinicia el formulario
+        key={modalCitaAbierto ? (citaEditando?.id ?? "nueva") : "cerrado"}
         open={modalCitaAbierto}
         onClose={cerrarModalCita}
         onCreate={agenda.crearCita}
         onUpdate={agenda.actualizarCita}
         citaEditando={citaEditando}
+        citas={agenda.citas}
         tarifas={tarifas}
         ubicaciones={ubicacionesIniciales}
         defaultLocation={usuario.sede ?? undefined}
