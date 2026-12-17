@@ -23,7 +23,7 @@ export default function Sidebar({ currentUser, onLogout }: Props) {
     <aside className="sidebar">
       <div className="sidebar__brand">
         <h1>Gestor de Citas</h1>
-        <p>Gestión de Consultas</p>
+        <p>Gestión de consultas</p>
       </div>
 
       <nav className="sidebar__nav">
@@ -31,11 +31,12 @@ export default function Sidebar({ currentUser, onLogout }: Props) {
           <NavLink
             key={to}
             to={to}
+            aria-label={label}
             className={({ isActive }) =>
               `sidebar__link ${isActive ? "sidebar__link--active" : ""}`
             }
           >
-            <Icon size={20} />
+            <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -48,8 +49,14 @@ export default function Sidebar({ currentUser, onLogout }: Props) {
             {currentUser.sede && <span>{currentUser.sede}</span>}
           </div>
           {onLogout && (
-            <button className="sidebar__logout" onClick={onLogout}>
-              <LogOut size={16} /> Salir
+            <button
+              type="button"
+              className="sidebar__logout"
+              onClick={onLogout}
+              aria-label="Cerrar sesión"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              <span>Cerrar sesión</span>
             </button>
           )}
         </div>

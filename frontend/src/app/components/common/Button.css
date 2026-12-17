@@ -1,28 +1,28 @@
 .btn {
   border: none;
-  border-radius: 16px;
-  padding: 12px 18px;
-  font-size: 16px;
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: 0.2s;
+  transition: background 0.2s ease;
 }
 
 .btn--primary {
-  background: #0f172a;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .btn--primary:hover {
-  background: #1e293b;
+  background: var(--color-primary-strong);
 }
 
 .btn--secondary {
-  background: white;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
 }
 
 .btn--secondary:hover {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
 }

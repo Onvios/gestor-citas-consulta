@@ -1,31 +1,41 @@
 .sidebar {
-  width: 260px;
-  min-height: 100vh;
-  background: #f3e8ff;
-  border-right: 1px solid #d8b4fe;
-  padding: 20px;
+  width: 232px;
+  flex-shrink: 0;
+  /* Fija a la altura de la ventana: "Cerrar sesión" siempre visible */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--color-primary);
+  color: var(--color-sidebar-text);
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar__brand {
   margin-bottom: 32px;
+  padding: 0 10px;
 }
 
 .sidebar__brand h1 {
   margin: 0;
-  font-size: 28px;
-  color: #5b21b6;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-on-primary);
 }
 
 .sidebar__brand p {
-  margin: 6px 0 0;
-  color: #7c3aed;
-  font-size: 14px;
+  margin: 4px 0 0;
+  color: var(--color-sidebar-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .sidebar__nav {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 
 .sidebar__link {
@@ -33,61 +43,98 @@
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  color: #312e81;
-  padding: 14px 16px;
-  border-radius: 16px;
-  transition: 0.2s ease;
+  color: var(--color-sidebar-text);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  transition: background 0.2s ease;
+}
+
+/* Sobre el verde, el foco en blanco para que se vea */
+.sidebar :focus-visible {
+  outline-color: var(--color-on-primary);
 }
 
 .sidebar__link:hover {
-  background: rgba(192, 132, 252, 0.18);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.sidebar__link--active {
-  background: #ede9fe;
-  color: #5b21b6;
+.sidebar__link--active,
+.sidebar__link--active:hover {
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
   font-weight: 600;
-  box-shadow: inset 4px 0 0 0 rgba(192, 132, 252, 0.7);
 }
 
 .sidebar__footer {
-  margin-top: 32px;
+  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-top: 20px;
-  border-top: 1px solid #d8b4fe;
 }
 
 .sidebar__user {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: #312e81;
+  gap: 2px;
+  padding: 0 10px;
 }
 
 .sidebar__user strong {
   font-size: 14px;
+  color: var(--color-on-primary);
+  overflow-wrap: anywhere;
 }
 
 .sidebar__user span {
   font-size: 13px;
-  color: #7c3aed;
+  color: var(--color-sidebar-muted);
+  overflow-wrap: anywhere;
 }
 
 .sidebar__logout {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  border: none;
-  background: rgba(195, 138, 255, 0.18);
-  color: #5b21b6;
-  padding: 10px 14px;
-  border-radius: 14px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: var(--color-on-primary);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .sidebar__logout:hover {
-  background: rgba(195, 138, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Ventanas estrechas: solo iconos */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 72px;
+    padding: 20px 10px;
+    align-items: center;
+  }
+
+  .sidebar__brand,
+  .sidebar__user,
+  .sidebar__link span,
+  .sidebar__logout span {
+    display: none;
+  }
+
+  .sidebar__link {
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
+
+  .sidebar__logout {
+    width: 48px;
+  }
 }

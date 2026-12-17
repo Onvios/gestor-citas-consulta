@@ -10,7 +10,7 @@
 .modal--metodo-pago .modal__body p {
   margin-bottom: 24px;
   font-size: 15px;
-  color: #475569;
+  color: var(--color-text-muted);
 }
 
 .metodo-pago-opciones {
@@ -26,9 +26,9 @@
   align-items: center;
   justify-content: center;
   padding: 20px 16px;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--color-border-soft);
   border-radius: 12px;
-  background: white;
+  background: var(--color-surface);
   cursor: pointer;
   font-size: 16px;
   font-weight: 600;
@@ -37,8 +37,8 @@
 }
 
 .metodo-pago-btn:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
 }
 
 .metodo-pago-btn--efectivo:hover {

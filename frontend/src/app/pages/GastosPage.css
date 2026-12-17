@@ -14,15 +14,15 @@
 .gastos-form-card {
   margin-bottom: 28px;
   padding: 24px;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+  border: 1px solid var(--color-border-soft);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   border-radius: 12px;
 }
 
 .gastos-form-card h3 {
   margin: 0 0 20px 0;
-  color: #1e293b;
+  color: var(--color-text);
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.3px;
@@ -43,7 +43,7 @@
 .gastos-form-group label {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -51,27 +51,28 @@
 .gastos-form-group input,
 .gastos-form-group select,
 .gastos-form-group textarea {
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--color-border-soft);
   border-radius: 10px;
   padding: 12px 14px;
   font-size: 15px;
   font-family: inherit;
-  background: white;
+  background: var(--color-surface);
   transition: all 0.2s ease;
 }
 
 .gastos-form-group input::placeholder,
 .gastos-form-group textarea::placeholder {
-  color: #cbd5e1;
+  color: var(--color-text-muted);
 }
 
 .gastos-form-group input:focus,
 .gastos-form-group select:focus,
 .gastos-form-group textarea:focus {
-  outline: none;
-  border-color: #ec4899;
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.08);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+  box-shadow: none;
+  background: var(--color-surface);
 }
 
 .gastos-form-actions {
@@ -81,7 +82,7 @@
   justify-content: flex-end;
   margin-top: 12px;
   padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .gastos-filtros {
@@ -90,8 +91,8 @@
   gap: 16px;
   align-items: flex-end;
   flex-wrap: wrap;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+  border: 1px solid var(--color-border-soft);
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -106,30 +107,31 @@
 .gastos-filtro-group label {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .gastos-filtro-group select {
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--color-border-soft);
   border-radius: 10px;
   padding: 10px 12px;
-  background: white;
+  background: var(--color-surface);
   font-size: 14px;
   transition: all 0.2s ease;
   cursor: pointer;
 }
 
 .gastos-filtro-group select:focus {
-  outline: none;
-  border-color: #ec4899;
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.08);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+  box-shadow: none;
 }
 
 .gastos-resumen-filtro {
   margin-left: auto;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 14px;
   padding-bottom: 2px;
   font-weight: 500;
@@ -138,8 +140,8 @@
 .gastos-table-wrap {
   overflow-x: auto;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: white;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -150,15 +152,15 @@
 }
 
 .gastos-table thead {
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border-bottom: 2px solid #e2e8f0;
+  background: linear-gradient(135deg, var(--color-surface-muted) 0%, var(--color-border-soft) 100%);
+  border-bottom: 2px solid var(--color-border-soft);
 }
 
 .gastos-table th {
   padding: 16px 18px;
   text-align: left;
   font-weight: 600;
-  color: #334155;
+  color: var(--color-text);
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -166,8 +168,8 @@
 
 .gastos-table td {
   padding: 16px 18px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #475569;
+  border-bottom: 1px solid var(--color-border-soft);
+  color: var(--color-text-muted);
 }
 
 .gastos-table tbody tr {
@@ -175,7 +177,7 @@
 }
 
 .gastos-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
 }
 
 .gastos-acciones {
@@ -194,7 +196,7 @@
   border-radius: 8px;
   cursor: pointer;
   background: transparent;
-  color: #64748b;
+  color: var(--color-text-muted);
   transition: all 0.15s ease;
   font-size: 16px;
 }
