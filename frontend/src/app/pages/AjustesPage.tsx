@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Pencil, Trash2, Calendar } from "lucide-react";
 import type { Tarifa } from "../types";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import SectionHeader from "../components/common/SectionHeader";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
@@ -36,13 +38,11 @@ export default function AjustesPage({
     }
   };
 
-  const handleDesconectarGoogle = () => {
-    if (window.confirm("¿Desconectar de Google Calendar?")) {
-      if (onGoogleDisconnect) {
-        onGoogleDisconnect();
-      }
-    }
-  };
+  // Qué hay pendiente de confirmar: desconectar Google o borrar una tarifa
+  const [confirmarDesconexion, setConfirmarDesconexion] = useState(false);
+  const [tarifaAEliminar, setTarifaAEliminar] = useState<Tarifa | null>(null);
+
+  const handleDesconectarGoogle = () => setConfirmarDesconexion(true);
 
   return (
     <div>
@@ -106,15 +106,17 @@ export default function AjustesPage({
                     className="icon-btn"
                     onClick={() => onEditTarifa(t)}
                     title="Editar tarifa"
+                    aria-label="Editar tarifa"
                   >
-                    <Pencil size={18} />
+                    <Pencil size={18} aria-hidden="true" />
                   </button>
                   <button
                     className="icon-btn icon-btn--danger"
-                    onClick={() => onDeleteTarifa(t.id)}
+                    onClick={() => setTarifaAEliminar(t)}
                     title="Eliminar tarifa"
+                    aria-label="Eliminar tarifa"
                   >
-                    <Trash2 size={18} />
+                    <Trash2 size={18} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -123,6 +125,40 @@ export default function AjustesPage({
         </div>
       </Card>
 
+      <ConfirmDialog
+        open={confirmarDesconexion}
+        titulo="¿Desconectar Google Calendar?"
+        textoConfirmar="Desconectar"
+        onConfirmar={() => {
+          setConfirmarDesconexion(false);
+          onGoogleDisconnect?.();
+        }}
+        onCancelar={() => setConfirmarDesconexion(false)}
+      >
+        <p>Las citas dejarán de sincronizarse con Google Calendar. Puedes volver a conectarlo cuando quieras.</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={tarifaAEliminar !== null}
+        titulo="¿Eliminar esta tarifa?"
+        textoConfirmar="Eliminar"
+        peligro
+        onConfirmar={() => {
+          if (tarifaAEliminar) onDeleteTarifa(tarifaAEliminar.id);
+          setTarifaAEliminar(null);
+        }}
+        onCancelar={() => setTarifaAEliminar(null)}
+      >
+        {tarifaAEliminar && (
+          <>
+            <div className="confirm__ficha">
+              <strong>{tarifaAEliminar.nombre}</strong>
+              {formatCurrency(tarifaAEliminar.precio)} · {tarifaAEliminar.duracion} min
+            </div>
+            <p>Las citas que ya la usan no cambian: cada una guarda su propio precio y duración.</p>
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

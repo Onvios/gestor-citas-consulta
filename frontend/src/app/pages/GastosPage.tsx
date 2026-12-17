@@ -5,6 +5,7 @@ import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import StatCard from "../components/common/StatCard";
 import SectionHeader from "../components/common/SectionHeader";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import { formatCurrency } from "../utils/format";
 import { crearGasto, actualizarGasto, eliminarGasto, obtenerGastos } from "../utils/citasApi";
 import { Plus, Trash2, Edit2 } from "lucide-react";
@@ -53,6 +54,7 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
   const [showForm, setShowForm] = useState(false);
   const [editingGasto, setEditingGasto] = useState<Gasto | null>(null);
   const [formData, setFormData] = useState<GastoFormData>(formularioVacio);
+  const [gastoAEliminar, setGastoAEliminar] = useState<Gasto | null>(null);
 
   // Carga inicial y cada vez que cambia la usuaria.
   // "cancelado" evita una condición de carrera: si se cambia de usuaria antes de que
@@ -183,14 +185,15 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
     setShowForm(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm("¿Estás seguro de que quieres eliminar este gasto?")) {
-      try {
-        await eliminarGasto(id);
-        await recargarGastos();
-      } catch (error) {
-        alert("Error al eliminar el gasto: " + (error instanceof Error ? error.message : String(error)));
-      }
+  const confirmarEliminarGasto = async () => {
+    if (!gastoAEliminar) return;
+    const id = gastoAEliminar.id;
+    setGastoAEliminar(null);
+    try {
+      await eliminarGasto(id);
+      await recargarGastos();
+    } catch (error) {
+      alert("Error al eliminar el gasto: " + (error instanceof Error ? error.message : String(error)));
     }
   };
 
@@ -469,7 +472,7 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
                       </button>
                       <button
                         className="gastos-btn-delete"
-                        onClick={() => handleDelete(g.id)}
+                        onClick={() => setGastoAEliminar(g)}
                         title="Eliminar"
                       >
                         <Trash2 size={16} />
@@ -488,6 +491,25 @@ export default function GastosPage({ usuarioId }: GastosPageProps) {
           </table>
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={gastoAEliminar !== null}
+        titulo="¿Eliminar este gasto?"
+        textoConfirmar="Eliminar"
+        peligro
+        onConfirmar={confirmarEliminarGasto}
+        onCancelar={() => setGastoAEliminar(null)}
+      >
+        {gastoAEliminar && (
+          <>
+            <div className="confirm__ficha">
+              <strong>{gastoAEliminar.concepto}</strong>
+              {formatCurrency(gastoAEliminar.monto)} · {new Intl.DateTimeFormat("es-ES").format(new Date(gastoAEliminar.fecha + "T00:00:00"))}
+            </div>
+            <p>Se borra del todo y no se puede deshacer.</p>
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }
