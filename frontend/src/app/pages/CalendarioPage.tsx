@@ -4,6 +4,7 @@ import type { Cita } from "../types";
 import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
 import Card from "../components/common/Card";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import { MESES, parseBackendDate, getTimeFromBackendDate, getDateFromBackendDate } from "../utils/format";
 import { estaCobrada } from "../utils/citas";
 import "./CalendarioPage.css";
@@ -110,6 +111,8 @@ export default function CalendarioPage({
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<Cita | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  // Cita pendiente de confirmar (cancelar o eliminar); null = no hay diálogo abierto
+  const [confirmacion, setConfirmacion] = useState<{ accion: "cancelar" | "eliminar"; cita: Cita } | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const citasPorDia = useMemo(() => {
@@ -160,17 +163,16 @@ export default function CalendarioPage({
     setSelectedAppointment(null);
   };
 
-  const handleCancelCita = (id: number) => {
-    if (window.confirm("¿Cancelar esta cita?")) {
-      onCancelCita(id);
-      setSelectedDate(null);
-      setSelectedAppointment(null);
-    }
-  };
+  // Los botones solo abren la confirmación; la acción se hace al confirmar
+  const handleCancelCita = (cita: Cita) => setConfirmacion({ accion: "cancelar", cita });
+  const handleDeleteCita = (cita: Cita) => setConfirmacion({ accion: "eliminar", cita });
 
-  const handleDeleteCita = (id: number) => {
-    onDeleteCita(id);
-    // Cerrar el popup después de eliminar
+  const confirmar = () => {
+    if (!confirmacion) return;
+    if (confirmacion.accion === "cancelar") onCancelCita(confirmacion.cita.id);
+    else onDeleteCita(confirmacion.cita.id);
+    setConfirmacion(null);
+    // Cerrar el detalle del día
     setSelectedDate(null);
     setSelectedAppointment(null);
   };
@@ -435,7 +437,7 @@ export default function CalendarioPage({
                               <Button variant="secondary" type="button" aria-label="Editar" title="Editar" onClick={() => onEditCita(cita)}>
                                 <Pencil size={14} aria-hidden="true" />
                               </Button>
-                              <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita.id)}>
+                              <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita)}>
                                 <Trash2 size={14} aria-hidden="true" />
                               </Button>
                               {/* Cobrar: abre el modal de efectivo / tarjeta */}
@@ -446,7 +448,7 @@ export default function CalendarioPage({
                               )}
                               {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
                               {cita.estado !== "cancelada" && (
-                                <Button variant="secondary" type="button" aria-label="Cancelar cita" title="Cancelar cita" onClick={() => handleCancelCita(cita.id)}>
+                                <Button variant="secondary" type="button" aria-label="Cancelar cita" title="Cancelar cita" onClick={() => handleCancelCita(cita)}>
                                   <XCircle size={14} aria-hidden="true" />
                                 </Button>
                               )}
@@ -463,6 +465,42 @@ export default function CalendarioPage({
           </div>
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={confirmacion !== null}
+        titulo={confirmacion?.accion === "eliminar" ? "¿Eliminar esta cita?" : "¿Cancelar esta cita?"}
+        textoConfirmar={confirmacion?.accion === "eliminar" ? "Eliminar" : "Cancelar cita"}
+        peligro
+        onConfirmar={confirmar}
+        onCancelar={() => setConfirmacion(null)}
+      >
+        {confirmacion && (
+          <>
+            <div className="confirm__ficha">
+              <strong>
+                {confirmacion.cita.identificador} · {getTimeFromBackendDate(confirmacion.cita.fechaHora)}
+              </strong>
+              {parseBackendDate(confirmacion.cita.fechaHora).toLocaleDateString("es-ES", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}{" "}
+              · {confirmacion.cita.tarifa} · {confirmacion.cita.ubicacion}
+            </div>
+            {confirmacion.accion === "cancelar" ? (
+              <p>
+                La cita no se borra: queda en el calendario como cancelada (tachada). Si estaba cobrada, deja de
+                contar en Ingresos.
+              </p>
+            ) : (
+              <>
+                <p>Se borra del todo y no se puede deshacer. Si el paciente no va a venir, mejor cancélala.</p>
+                {confirmacion.cita.googleEventId && <p>También se borrará de Google Calendar.</p>}
+              </>
+            )}
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

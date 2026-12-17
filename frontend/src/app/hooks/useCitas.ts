@@ -154,8 +154,8 @@ export function useCitas(usuarioId: string, google: OpcionesGoogle) {
     }
   };
 
+  // La confirmación la pide la interfaz (CalendarioPage) antes de llamar aquí
   const eliminarCita = async (id: number) => {
-    if (!window.confirm("¿Seguro que quieres borrar esta cita?")) return;
 
     const cita = citas.find((c) => c.id === id);
     if (google.activo && cita?.googleEventId) {
