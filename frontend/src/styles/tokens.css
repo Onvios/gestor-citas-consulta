@@ -33,6 +33,22 @@
   --color-warning-text: #8a3f1e;
   --color-danger: #9a4a26;
 
+  /* Tipos y estados de cita (calendario) */
+  --cita-presencial-bg: var(--color-primary);
+  --cita-presencial-text: var(--color-on-primary);
+  --cita-online-bg: var(--color-primary-soft);
+  --cita-online-border: #a9c1b2;
+  --cita-online-text: var(--color-primary-strong);
+  --cita-sincobrar-bg: var(--color-warning-bg);
+  --cita-sincobrar-border: #e2b79f;
+  --cita-sincobrar-text: var(--color-warning-text);
+  --cita-cancelada-bg: var(--color-border-soft);
+  --cita-cancelada-border: #a39c8e;
+  --cita-cancelada-text: var(--color-text-muted);
+  --cita-realizada-bg: var(--color-surface-muted);
+  --cita-realizada-border: var(--color-border);
+  --cita-realizada-text: var(--color-text-muted);
+
   /* Tipografía */
   --font-display: "Fraunces Variable", Georgia, serif;
   --font-body: "DM Sans Variable", system-ui, sans-serif;

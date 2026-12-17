@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, CheckCircle2, XCircle, Pencil, Trash2, Download, RefreshCw } from "lucide-react";
+import { Plus, Check, CheckCircle2, XCircle, Pencil, Trash2, Download, RefreshCw } from "lucide-react";
 import type { Cita } from "../types";
 import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
@@ -22,6 +22,11 @@ interface Props {
 }
 
 const DIA_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+// true si la cita ya se hizo y está cobrada: se muestra atenuada con ✓
+function estaTerminada(cita: Cita): boolean {
+  return cita.estado === "realizadas" && estaCobrada(cita);
+}
 
 // Clase CSS según el estado de la cita (el color base lo pone el tipo: presencial u online).
 // Una sola función para el calendario y para el detalle del día.
@@ -270,6 +275,10 @@ export default function CalendarioPage({
                   Sin cobrar
                 </div>
                 <div className="calendar-legend__item">
+                  <span className="calendar-legend__dot calendar-legend__dot--realizadas" />
+                  Realizada y cobrada
+                </div>
+                <div className="calendar-legend__item calendar-legend__item--cancelada">
                   <span className="calendar-legend__dot calendar-legend__dot--cancelada" />
                   Cancelada
                 </div>
@@ -341,7 +350,16 @@ export default function CalendarioPage({
                               handleSelectAppointment(cita, key);
                             }}
                           >
-                            <div className="calendar-appointment__title">{cita.identificador}</div>
+                            <div className="calendar-appointment__title">
+                              {estaTerminada(cita) && (
+                                <>
+                                  <Check size={12} className="calendar-appointment__check" aria-hidden="true" />
+                                  <span className="sr-only">Realizada y cobrada: </span>
+                                </>
+                              )}
+                              {cita.estado === "cancelada" && <span className="sr-only">Cancelada: </span>}
+                              {cita.identificador}
+                            </div>
                             <div className="calendar-appointment__meta">
                               {getTimeFromBackendDate(cita.fechaHora)}
                             </div>
@@ -374,6 +392,8 @@ export default function CalendarioPage({
                     </div>
                     <button
                       type="button"
+                      aria-label="Cerrar"
+                      title="Cerrar"
                       className="calendar-popup__close"
                       onClick={() => {
                         setSelectedDate(null);
@@ -407,22 +427,22 @@ export default function CalendarioPage({
                             </div>
 
                             <div className="calendar-popup__actions">
-                              <Button variant="secondary" onClick={() => onEditCita(cita)}>
-                                <Pencil size={14} />
+                              <Button variant="secondary" type="button" aria-label="Editar" title="Editar" onClick={() => onEditCita(cita)}>
+                                <Pencil size={14} aria-hidden="true" />
                               </Button>
-                              <Button variant="secondary" onClick={() => handleDeleteCita(cita.id)}>
-                                <Trash2 size={14} />
+                              <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita.id)}>
+                                <Trash2 size={14} aria-hidden="true" />
                               </Button>
                               {/* ✓ = cobrar: abre el modal de efectivo / tarjeta */}
                               {cita.estado !== "cancelada" && !estaCobrada(cita) && (
-                                <Button variant="secondary" onClick={() => handleCompleteCita(cita.id)}>
-                                  <CheckCircle2 size={14} />
+                                <Button variant="secondary" type="button" aria-label="Cobrar" title="Cobrar" onClick={() => handleCompleteCita(cita.id)}>
+                                  <CheckCircle2 size={14} aria-hidden="true" />
                                 </Button>
                               )}
                               {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
                               {cita.estado !== "cancelada" && (
-                                <Button variant="secondary" onClick={() => handleCancelCita(cita.id)}>
-                                  <XCircle size={14} />
+                                <Button variant="secondary" type="button" aria-label="Cancelar cita" title="Cancelar cita" onClick={() => handleCancelCita(cita.id)}>
+                                  <XCircle size={14} aria-hidden="true" />
                                 </Button>
                               )}
                             </div>
