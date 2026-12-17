@@ -46,7 +46,7 @@ export async function verificarAutenticacionGoogle(usuarioId: string): Promise<b
         }
 
         const data = await response.json() as {autenticado?: boolean};
-        console.log(`✓ Check-auth response:`, data);
+        console.log(`Check-auth response:`, data);
         return data.autenticado === true;
     } catch (error) {
         console.warn('Error al verificar autenticación de Google:', error);
@@ -90,7 +90,7 @@ export async function sincronizarCitaAGoogle(usuarioId: string, citaId: string, 
         }
 
         const data = await response.json();
-        console.log('✓ Cita sincronizada a Google Calendar:', (data as GoogleResponse).googleEventId);
+        console.log('Cita sincronizada a Google Calendar:', (data as GoogleResponse).googleEventId);
         return data;
     } catch (error) {
         console.error('Error al sincronizar cita:', error);
@@ -120,7 +120,7 @@ export async function actualizarCitaEnGoogle(usuarioId: string, googleEventId: s
         }
 
         const data = await response.json();
-        console.log('✓ Cita actualizada en Google Calendar');
+        console.log('Cita actualizada en Google Calendar');
         return data;
     } catch (error) {
         console.error('Error al actualizar cita en Google:', error);
@@ -149,7 +149,7 @@ export async function eliminarCitaDeGoogle(usuarioId: string, googleEventId: str
         }
 
         const data = await response.json();
-        console.log('✓ Cita eliminada de Google Calendar');
+        console.log('Cita eliminada de Google Calendar');
         return data;
     } catch (error) {
         console.error('Error al eliminar cita de Google:', error);
@@ -176,7 +176,7 @@ export async function importarEventosDeGoogle(usuarioId: string): Promise<Google
         }
 
         const data = await response.json();
-        console.log('✓ Eventos importados de Google Calendar:', (data as GoogleResponse).citasImportadas);
+        console.log('Eventos importados de Google Calendar:', (data as GoogleResponse).citasImportadas);
         return data;
     } catch (error) {
         console.error('Error al importar eventos de Google:', error);

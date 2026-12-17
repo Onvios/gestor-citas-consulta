@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Check, Video, Euro, CheckCircle2, XCircle, Pencil, Trash2, Download, RefreshCw } from "lucide-react";
+import { Plus, CheckCircle2, XCircle, Pencil, Trash2, Download, RefreshCw } from "lucide-react";
 import type { Cita } from "../types";
 import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
@@ -23,40 +23,20 @@ interface Props {
 
 const DIA_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-// true si la cita ya se hizo y está cobrada: se muestra atenuada con ✓
+// true si la cita ya se hizo y está cobrada: se muestra atenuada
 function estaTerminada(cita: Cita): boolean {
   return cita.estado === "realizadas" && estaCobrada(cita);
 }
 
-// Icono y texto oculto (para lectores de pantalla) que acompañan al color.
-// El estado manda sobre el tipo: una cita online sin cobrar muestra €.
-function IconoCita({ cita }: { cita: Cita }) {
-  if (cita.estado === "cancelada") return <span className="sr-only">Cancelada: </span>;
-  if (estaTerminada(cita)) {
-    return (
-      <>
-        <Check size={12} className="calendar-appointment__icon" aria-hidden="true" />
-        <span className="sr-only">Realizada y cobrada: </span>
-      </>
-    );
-  }
-  if (cita.estado === "realizadas") {
-    return (
-      <>
-        <Euro size={12} className="calendar-appointment__icon" aria-hidden="true" />
-        <span className="sr-only">Sin cobrar: </span>
-      </>
-    );
-  }
-  if (getAppointmentDisplayType(cita) === "online") {
-    return (
-      <>
-        <Video size={12} className="calendar-appointment__icon" aria-hidden="true" />
-        <span className="sr-only">Online: </span>
-      </>
-    );
-  }
-  return null;
+// Texto oculto que dice el estado a los lectores de pantalla
+// (el color solo se ve; esto se oye). El estado manda sobre el tipo.
+function EstadoOculto({ cita }: { cita: Cita }) {
+  let texto = "";
+  if (cita.estado === "cancelada") texto = "Cancelada";
+  else if (estaTerminada(cita)) texto = "Realizada y cobrada";
+  else if (cita.estado === "realizadas") texto = "Sin cobrar";
+  else if (getAppointmentDisplayType(cita) === "online") texto = "Online";
+  return texto ? <span className="sr-only">{texto}: </span> : null;
 }
 
 // Clase CSS según el estado de la cita (el color base lo pone el tipo: presencial u online).
@@ -197,7 +177,7 @@ export default function CalendarioPage({
 
   const handleImportarEventos = async () => {
     if (!googleAutenticado) {
-      alert("⚠️ Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
+      alert("Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
       return;
     }
     if (!onImportarEventos) {
@@ -217,7 +197,7 @@ export default function CalendarioPage({
 
   const handleSincronizarCambios = async () => {
     if (!googleAutenticado) {
-      alert("⚠️ Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
+      alert("Necesitas autenticarte con Google Calendar primero.\n\nVe a Ajustes > Conectar Google Calendar");
       return;
     }
     if (!onSincronizarCambios) {
@@ -299,15 +279,15 @@ export default function CalendarioPage({
                 </div>
                 <div className="calendar-legend__item">
                   <span className="calendar-legend__dot calendar-legend__dot--online" />
-                  <Video size={12} aria-hidden="true" /> Online
+                  Online
                 </div>
                 <div className="calendar-legend__item">
                   <span className="calendar-legend__dot calendar-legend__dot--sin-pago" />
-                  <Euro size={12} aria-hidden="true" /> Sin cobrar
+                  Sin cobrar
                 </div>
                 <div className="calendar-legend__item">
                   <span className="calendar-legend__dot calendar-legend__dot--realizadas" />
-                  <Check size={12} aria-hidden="true" /> Realizada y cobrada
+                  Realizada y cobrada
                 </div>
                 <div className="calendar-legend__item calendar-legend__item--cancelada">
                   <span className="calendar-legend__dot calendar-legend__dot--cancelada" />
@@ -382,7 +362,7 @@ export default function CalendarioPage({
                             }}
                           >
                             <div className="calendar-appointment__title">
-                              <IconoCita cita={cita} />
+                              <EstadoOculto cita={cita} />
                               {cita.identificador}
                             </div>
                             <div className="calendar-appointment__meta">
@@ -458,7 +438,7 @@ export default function CalendarioPage({
                               <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita.id)}>
                                 <Trash2 size={14} aria-hidden="true" />
                               </Button>
-                              {/* ✓ = cobrar: abre el modal de efectivo / tarjeta */}
+                              {/* Cobrar: abre el modal de efectivo / tarjeta */}
                               {cita.estado !== "cancelada" && !estaCobrada(cita) && (
                                 <Button variant="secondary" type="button" aria-label="Cobrar" title="Cobrar" onClick={() => handleCompleteCita(cita.id)}>
                                   <CheckCircle2 size={14} aria-hidden="true" />

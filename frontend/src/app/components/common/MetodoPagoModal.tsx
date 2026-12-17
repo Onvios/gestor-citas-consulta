@@ -16,34 +16,36 @@ export default function MetodoPagoModal({ open, onClose, onSelect }: Props) {
     <div className="modal-overlay">
       <div className="modal modal--metodo-pago">
         <div className="modal__header">
-          <h3>¿Cómo se realizó el pago?</h3>
-          <button className="modal__close" onClick={onClose}>
-            <X size={22} />
+          <h3>Registrar cobro</h3>
+          <button type="button" className="modal__close" onClick={onClose} aria-label="Cerrar" title="Cerrar">
+            <X size={22} aria-hidden="true" />
           </button>
         </div>
 
         <div className="modal__body">
-          <p>Selecciona el método de pago utilizado:</p>
-          
+          <p>¿Cómo se ha pagado la sesión?</p>
+
           <div className="metodo-pago-opciones">
             <button
-              className="metodo-pago-btn metodo-pago-btn--efectivo"
+              type="button"
+              className="metodo-pago-btn"
               onClick={() => {
                 onSelect("efectivo");
                 onClose();
               }}
             >
-              💵 Efectivo
+              Efectivo
             </button>
-            
+
             <button
-              className="metodo-pago-btn metodo-pago-btn--tarjeta"
+              type="button"
+              className="metodo-pago-btn"
               onClick={() => {
                 onSelect("tarjeta");
                 onClose();
               }}
             >
-              💳 Tarjeta de Crédito
+              Tarjeta
             </button>
           </div>
         </div>

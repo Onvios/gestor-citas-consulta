@@ -136,12 +136,6 @@
   color: inherit;
 }
 
-/* Icono que acompaña al color (✓, cámara, €): no depender solo del color */
-.calendar-appointment__icon {
-  margin-right: 4px;
-  vertical-align: -1px;
-}
-
 /* Tipo de cita: color base */
 .calendar-appointment--presencial {
   background: var(--cita-presencial-bg);
@@ -162,7 +156,7 @@
   color: var(--cita-sincobrar-text);
 }
 
-/* Realizada y cobrada: atenuada y con ✓ (ya no requiere atención) */
+/* Realizada y cobrada: blanca y atenuada (ya no requiere atención) */
 .calendar-appointment--realizadas {
   background: var(--cita-realizada-bg);
   border-color: var(--cita-realizada-border);
