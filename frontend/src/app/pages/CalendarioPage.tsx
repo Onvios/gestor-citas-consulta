@@ -29,6 +29,16 @@ function estaTerminada(cita: Cita): boolean {
   return cita.estado === "realizadas" && estaCobrada(cita);
 }
 
+// "2026-12-23T16:00:00" -> "Miércoles, 23 de diciembre"
+function fechaLarga(fechaHora: string): string {
+  const texto = parseBackendDate(fechaHora).toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 // Texto oculto que dice el estado a los lectores de pantalla
 // (el color solo se ve; esto se oye). El estado manda sobre el tipo.
 function EstadoOculto({ cita }: { cita: Cita }) {
@@ -480,11 +490,7 @@ export default function CalendarioPage({
               <strong>
                 {confirmacion.cita.identificador} · {getTimeFromBackendDate(confirmacion.cita.fechaHora)}
               </strong>
-              {parseBackendDate(confirmacion.cita.fechaHora).toLocaleDateString("es-ES", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}{" "}
+              {fechaLarga(confirmacion.cita.fechaHora)}{" "}
               · {confirmacion.cita.tarifa} · {confirmacion.cita.ubicacion}
             </div>
             {confirmacion.accion === "cancelar" ? (
