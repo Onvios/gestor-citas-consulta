@@ -23,3 +23,14 @@ export function horasOcupadas(
   }
   return ocupadas;
 }
+
+// Agenda de un día para la vista Día: una franja por hora ("HH:00") con las citas que empiezan en ella.
+// Por defecto de 09:00 a 20:00; si hay citas fuera de ese horario, el rango se amplía para que no se pierdan.
+export function agendaDelDia<T extends Pick<Cita, "id" | "fechaHora">>(
+  citas: T[],
+  fecha: string
+): { hora: string; citas: T[] }[] {
+  void citas;
+  void fecha;
+  return []; // TODO: pendiente de implementar (primero el test en rojo)
+}
