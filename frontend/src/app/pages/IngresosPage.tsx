@@ -8,7 +8,7 @@ import Button from "../components/common/Button";
 import Card from "../components/common/Card";
 import Badge from "../components/common/Badge";
 import { formatCurrency, formatDate, MESES, parseBackendDate } from "../utils/format";
-import { estaCobrada } from "../utils/citas";
+import { estaCobrada, importe, pendienteDeCobro } from "../utils/citas";
 import "./IngresosPage.css";
 
 interface Props {
@@ -45,33 +45,27 @@ export default function IngresosPage({ citas }: Props) {
     });
   }, [cobradas, yearFilter, monthFilter, metodoPagoFilter]);
 
-  const totalIngresos = filtradas.reduce((acc, c) => {
-    const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-    return acc + (isNaN(precio) ? 0 : precio);
-  }, 0);
-
-  const totalEfectivo = filtradas.reduce((acc, c) => {
-    if (c.metodoPago === "efectivo") {
-      const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-      return acc + (isNaN(precio) ? 0 : precio);
-    }
-    return acc;
-  }, 0);
-
-  const totalTarjeta = filtradas.reduce((acc, c) => {
-    if (c.metodoPago === "tarjeta") {
-      const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-      return acc + (isNaN(precio) ? 0 : precio);
-    }
-    return acc;
-  }, 0);
+  const sumar = (lista: Cita[]) => lista.reduce((acc, c) => acc + importe(c.precio), 0);
+  const totalIngresos = sumar(filtradas);
+  const totalEfectivo = sumar(filtradas.filter((c) => c.metodoPago === "efectivo"));
+  const totalTarjeta = sumar(filtradas.filter((c) => c.metodoPago === "tarjeta"));
 
   const porTarifa = filtradas.reduce<Record<string, number>>((acc, c) => {
-    const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-    const monto = isNaN(precio) ? 0 : precio;
-    acc[c.tarifa] = (acc[c.tarifa] || 0) + monto;
+    acc[c.tarifa] = (acc[c.tarifa] || 0) + importe(c.precio);
     return acc;
   }, {});
+
+  // Pendiente de cobro: sigue los filtros de año y mes, pero no el de método de pago
+  // (una cita sin cobrar todavía no tiene método).
+  const pendiente = useMemo(() => {
+    const delPeriodo = citas.filter((c) => {
+      const date = parseBackendDate(c.fechaHora);
+      const matchYear = yearFilter === "all" || date.getFullYear() === Number(yearFilter);
+      const matchMonth = monthFilter === "all" || date.getMonth() === Number(monthFilter);
+      return matchYear && matchMonth;
+    });
+    return pendienteDeCobro(delPeriodo);
+  }, [citas, yearFilter, monthFilter]);
 
   const exportarExcel = () => {
     const wb = XLSX.utils.book_new();
@@ -82,6 +76,7 @@ export default function IngresosPage({ citas }: Props) {
       ["Total ingresos", formatCurrency(totalIngresos)],
       ["Total efectivo", formatCurrency(totalEfectivo)],
       ["Total tarjeta", formatCurrency(totalTarjeta)],
+      ["Pendiente de cobro", formatCurrency(pendiente.total)],
       ["Sesiones completadas", filtradas.length],
       ["Filtro año", yearFilter === "all" ? "Todos" : yearFilter],
       ["Filtro mes", monthFilter === "all" ? "Todos" : MESES[Number(monthFilter)]],
@@ -210,7 +205,7 @@ export default function IngresosPage({ citas }: Props) {
 
       <div style={{ height: 20 }} />
 
-      <div className="stats-grid">
+      <div className="ingresos-stats">
         <StatCard
           title="Total Ingresos"
           value={formatCurrency(totalIngresos)}
@@ -222,6 +217,12 @@ export default function IngresosPage({ citas }: Props) {
         <StatCard
           title="Total Tarjeta"
           value={formatCurrency(totalTarjeta)}
+        />
+        <StatCard
+          title="Pendiente de cobro"
+          value={formatCurrency(pendiente.total)}
+          nota={`${pendiente.sesiones} ${pendiente.sesiones === 1 ? "sesión sin cobrar" : "sesiones sin cobrar"}`}
+          tono={pendiente.total > 0 ? "aviso" : "normal"}
         />
       </div>
 

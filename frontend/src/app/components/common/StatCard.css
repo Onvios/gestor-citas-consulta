@@ -25,3 +25,13 @@
   font-weight: 600;
   color: var(--color-text);
 }
+/* Lo que pide atención (dinero pendiente): terracota, el mismo color que "sin cobrar" */
+.stat-card__value--aviso {
+  color: var(--color-danger);
+}
+
+.stat-card__nota {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

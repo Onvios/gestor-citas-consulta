@@ -12,7 +12,7 @@ import {
     Legend,
 } from "recharts";
 import type { Cita } from "../types";
-import { estaCobrada } from "../utils/citas";
+import { estaCobrada, importe } from "../utils/citas";
 import SectionHeader from "../components/common/SectionHeader";
 import StatCard from "../components/common/StatCard";
 import Card from "../components/common/Card";
@@ -23,8 +23,18 @@ interface Props {
     citas: Cita[];
 }
 
-const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444"];
-const MODALIDAD_COLORS = ["#ec4899", "#22c55e"];
+// Colores de la paleta (tokens.css). Si la paleta cambia, los gráficos cambian con ella.
+const COLORS = [
+    "var(--color-primary)",
+    "var(--cita-online-border)",
+    "var(--cita-sincobrar-bg)",
+    "var(--color-text-muted)",
+];
+// Mismo color que en el calendario: presencial = principal, online = verde agua
+const MODALIDAD_COLORS: Record<string, string> = {
+    Presencial: "var(--color-primary)",
+    Online: "var(--cita-online-border)",
+};
 
 export default function AnalisisPage({ citas }: Props) {
     const [yearFilter, setYearFilter] = useState("all");
@@ -64,10 +74,7 @@ export default function AnalisisPage({ citas }: Props) {
         () => citasFiltradas.filter((c) => c.estado === "pendiente").length,
         [citasFiltradas]
     );
-    const totalIngresos = cobradas.reduce((acc, c) => {
-        const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-        return acc + (isNaN(precio) ? 0 : precio);
-    }, 0);
+    const totalIngresos = cobradas.reduce((acc, c) => acc + importe(c.precio), 0);
     const presencialCount = useMemo(
         () => citasFiltradas.filter((c) => c.ubicacion.toLowerCase() !== "online").length,
         [citasFiltradas]
@@ -89,9 +96,7 @@ export default function AnalisisPage({ citas }: Props) {
 
         cobradas.forEach((c) => {
             const mes = parseBackendDate(c.fechaHora).getMonth();
-            const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-            const monto = isNaN(precio) ? 0 : precio;
-            mapa[mes] = (mapa[mes] || 0) + monto;
+            mapa[mes] = (mapa[mes] || 0) + importe(c.precio);
         });
 
         const result = MESES.map((mes, index) => ({
@@ -106,9 +111,7 @@ export default function AnalisisPage({ citas }: Props) {
         const mapa: Record<string, number> = {};
 
         cobradas.forEach((c) => {
-            const precio = typeof c.precio === 'string' ? Number(c.precio) : c.precio;
-            const monto = isNaN(precio) ? 0 : precio;
-            mapa[c.tarifa] = (mapa[c.tarifa] || 0) + monto;
+            mapa[c.tarifa] = (mapa[c.tarifa] || 0) + importe(c.precio);
         });
 
         return Object.entries(mapa).map(([name, value]) => ({
@@ -214,7 +217,7 @@ export default function AnalisisPage({ citas }: Props) {
                                     <Tooltip
                                         formatter={(value) => value != null ? [formatCurrency(Number(value)), "Total"] : ["", "Total"]}
                                     />
-                                    <Bar dataKey="total" name="Ingresos" fill="#6366f1" barSize={32} />
+                                    <Bar dataKey="total" name="Ingresos" fill="var(--color-primary)" barSize={32} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
@@ -224,7 +227,7 @@ export default function AnalisisPage({ citas }: Props) {
                 <div className="report-grid__subgrid">
                     <Card>
                         <div className="report-card">
-                            <h3>Ingresos por Modalidad de Sesión</h3>
+                            <h3>Ingresos por tipo de sesión</h3>
                             <div className="chart-box">
                                 <ResponsiveContainer width="100%" height={320}>
                                     <PieChart>
@@ -262,8 +265,8 @@ export default function AnalisisPage({ citas }: Props) {
                                             outerRadius={80}
                                             label={(entry) => `${entry.name}: ${entry.value}`}
                                         >
-                                            {consultasPorModalidad.map((_, index) => (
-                                                <Cell key={index} fill={MODALIDAD_COLORS[index % MODALIDAD_COLORS.length]} />
+                                            {consultasPorModalidad.map((entrada) => (
+                                                <Cell key={entrada.name} fill={MODALIDAD_COLORS[entrada.name]} />
                                             ))}
                                         </Pie>
                                         <Tooltip

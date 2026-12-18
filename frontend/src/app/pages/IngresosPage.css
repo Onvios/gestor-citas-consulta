@@ -49,22 +49,19 @@
   padding-bottom: 10px;
 }
 
-.stats-grid {
+/* Clase propia: .stats-grid también existe en AnalisisPage.css y las dos se pisaban */
+.ingresos-stats {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin: 24px 0;
 }
 
-.stats-grid > div {
-  width: 100%;
-}
-
-.stats-grid .card {
+.ingresos-stats .card {
   width: 100%;
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
 }
 
 .ingresos-table-wrap {
