@@ -5,6 +5,10 @@ import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
 import Card from "../components/common/Card";
 import ConfirmDialog from "../components/common/ConfirmDialog";
+import OpcionesRadio from "../components/common/OpcionesRadio";
+import AgendaDia from "../components/calendar/AgendaDia";
+import EstadoOculto from "../components/calendar/EstadoOculto";
+import { claseDeEstado, tipoDeCita } from "../components/calendar/estadoCita";
 import { MESES, parseBackendDate, getTimeFromBackendDate, getDateFromBackendDate } from "../utils/format";
 import { estaCobrada } from "../utils/citas";
 import "./CalendarioPage.css";
@@ -24,40 +28,15 @@ interface Props {
 
 const DIA_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-// true si la cita ya se hizo y está cobrada: se muestra atenuada
-function estaTerminada(cita: Cita): boolean {
-  return cita.estado === "realizadas" && estaCobrada(cita);
+// Date -> "Miércoles, 23 de diciembre"
+function textoFecha(fecha: Date): string {
+  const texto = fecha.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 // "2026-12-23T16:00:00" -> "Miércoles, 23 de diciembre"
 function fechaLarga(fechaHora: string): string {
-  const texto = parseBackendDate(fechaHora).toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-// Texto oculto que dice el estado a los lectores de pantalla
-// (el color solo se ve; esto se oye). El estado manda sobre el tipo.
-function EstadoOculto({ cita }: { cita: Cita }) {
-  let texto = "";
-  if (cita.estado === "cancelada") texto = "Cancelada";
-  else if (estaTerminada(cita)) texto = "Realizada y cobrada";
-  else if (cita.estado === "realizadas") texto = "Sin cobrar";
-  // La modalidad (Online / Presencial) ya se ve escrita junto a la hora
-  return texto ? <span className="sr-only">{texto}: </span> : null;
-}
-
-// Clase CSS según el estado de la cita (el color base lo pone el tipo: presencial u online).
-// Una sola función para el calendario y para el detalle del día.
-function claseDeEstado(cita: Cita): string {
-  if (cita.estado === "cancelada") return "calendar-appointment--cancelada";
-  if (cita.estado === "realizadas") {
-    return estaCobrada(cita) ? "calendar-appointment--realizadas" : "calendar-appointment--sin-pago";
-  }
-  return "";
+  return textoFecha(parseBackendDate(fechaHora));
 }
 
 function buildMonthMatrix(activeDate: Date) {
@@ -95,10 +74,10 @@ function getDateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function getAppointmentDisplayType(cita: Cita) {
-  const ubicacion = cita.ubicacion.toLowerCase();
-  if (ubicacion === "online") return "online";
-  return "presencial";
+// "YYYY-MM-DD" -> Date local (sin pasar por UTC)
+function fechaDeClave(clave: string): Date {
+  const [y, m, d] = clave.split("-").map(Number);
+  return new Date(y, m - 1, d);
 }
 
 export default function CalendarioPage({
@@ -117,6 +96,10 @@ export default function CalendarioPage({
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+
+  const [vista, setVista] = useState<"mes" | "dia">("mes");
+  // Día que enseña la vista Día ("YYYY-MM-DD"); empieza en hoy
+  const [diaVista, setDiaVista] = useState(() => getDateKey(new Date()));
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<Cita | null>(null);
@@ -155,6 +138,52 @@ export default function CalendarioPage({
     setActiveDate((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1));
     setSelectedDate(null);
     setSelectedAppointment(null);
+  };
+
+  const cerrarDetalle = () => {
+    setSelectedDate(null);
+    setSelectedAppointment(null);
+  };
+
+  // Mover la vista Día n días (n = -1 anterior, 1 siguiente)
+  const moverDia = (n: number) => {
+    setDiaVista((actual) => {
+      const d = fechaDeClave(actual);
+      d.setDate(d.getDate() + n);
+      return getDateKey(d);
+    });
+  };
+
+  const irAHoy = () => {
+    const hoy = new Date();
+    setDiaVista(getDateKey(hoy));
+    setActiveDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  };
+
+  // Al cambiar de vista, el mes y el día se mantienen en sintonía
+  const cambiarVista = (nueva: string) => {
+    if (nueva === "dia") {
+      // Si el día que se enseñaba no está en el mes que se mira, se va al 1 de ese mes (o a hoy si es este mes)
+      const dia = fechaDeClave(diaVista);
+      if (dia.getFullYear() !== activeDate.getFullYear() || dia.getMonth() !== activeDate.getMonth()) {
+        const hoy = new Date();
+        const esEsteMes = hoy.getFullYear() === activeDate.getFullYear() && hoy.getMonth() === activeDate.getMonth();
+        setDiaVista(getDateKey(esEsteMes ? hoy : activeDate));
+      }
+      setVista("dia");
+    } else {
+      const dia = fechaDeClave(diaVista);
+      setActiveDate(new Date(dia.getFullYear(), dia.getMonth(), 1));
+      setVista("mes");
+    }
+    cerrarDetalle();
+  };
+
+  // Desde el detalle de un día del mes: abrir ese día en la vista Día
+  const verAgendaDe = (clave: string) => {
+    setDiaVista(clave);
+    setVista("dia");
+    cerrarDetalle();
   };
 
   const handleSelectDay = (key: string) => {
@@ -283,7 +312,9 @@ export default function CalendarioPage({
         <div className="calendar-page">
           <div className="calendar-page__toolbar">
             <div>
-              <div className="calendar-page__month-label">{monthLabel}</div>
+              <div className="calendar-page__month-label">
+                {vista === "mes" ? monthLabel : textoFecha(fechaDeClave(diaVista))}
+              </div>
               <div className="calendar-legend">
                 <div className="calendar-legend__item">
                   <span className="calendar-legend__dot calendar-legend__dot--presencial" />
@@ -309,16 +340,41 @@ export default function CalendarioPage({
             </div>
 
             <div className="calendar-page__nav-buttons">
-              <Button variant="secondary" onClick={handlePrevMonth}>
+              <div className="calendar-page__vista">
+                <OpcionesRadio
+                  nombre="vista-calendario"
+                  etiqueta="Vista del calendario"
+                  variante="segmentado"
+                  valor={vista}
+                  onChange={cambiarVista}
+                  opciones={[
+                    { valor: "dia", contenido: "Día" },
+                    { valor: "mes", contenido: "Mes" },
+                  ]}
+                />
+              </div>
+              <Button variant="secondary" onClick={vista === "mes" ? handlePrevMonth : () => moverDia(-1)}>
                 Anterior
               </Button>
-              <Button variant="secondary" onClick={handleNextMonth}>
+              <Button variant="secondary" onClick={irAHoy}>
+                Hoy
+              </Button>
+              <Button variant="secondary" onClick={vista === "mes" ? handleNextMonth : () => moverDia(1)}>
                 Siguiente
               </Button>
             </div>
           </div>
 
           <div className="calendar-page__calendar">
+            {vista === "dia" ? (
+              <AgendaDia
+                fecha={diaVista}
+                titulo={textoFecha(fechaDeClave(diaVista))}
+                citas={citas}
+                onAbrirCita={(cita) => handleSelectAppointment(cita, diaVista)}
+              />
+            ) : (
+            <>
             <div className="calendar-weekdays">
               {DIA_SEMANA.map((weekday) => (
                 <div key={weekday} className="calendar-weekday">
@@ -361,7 +417,7 @@ export default function CalendarioPage({
 
                     <div className="calendar-day__appointments">
                       {citasDelDia.slice(0, 2).map((cita) => {
-                        const tipoCita = getAppointmentDisplayType(cita);
+                        const tipoCita = tipoDeCita(cita);
                         const estadoClass = claseDeEstado(cita);
 
                         return (
@@ -393,6 +449,9 @@ export default function CalendarioPage({
               })}
             </div>
 
+            </>
+            )}
+
             {selectedDate && (
               <div
                 className="calendar-popup-overlay"
@@ -407,6 +466,11 @@ export default function CalendarioPage({
                       <h3>{selectedDateLabel}</h3>
                       <span>{selectedCitas.length} cita{selectedCitas.length === 1 ? "" : "s"}</span>
                     </div>
+                    {vista === "mes" && (
+                      <Button variant="secondary" type="button" onClick={() => verAgendaDe(selectedDate)}>
+                        Ver agenda del día
+                      </Button>
+                    )}
                     <button
                       type="button"
                       aria-label="Cerrar"
@@ -427,7 +491,7 @@ export default function CalendarioPage({
                     ) : (
                       <div className="calendar-popup__list">
                         {selectedCitas.map((cita) => {
-                          const tipoCita = getAppointmentDisplayType(cita);
+                          const tipoCita = tipoDeCita(cita);
                           const estadoClass = claseDeEstado(cita);
                           return (
                           <div key={cita.id} className="calendar-popup__item">
