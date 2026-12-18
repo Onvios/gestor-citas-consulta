@@ -18,8 +18,14 @@
 
 .calendar-page__nav-buttons {
   display: flex;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* Selector Día | Mes */
+.calendar-page__vista {
+  width: 150px;
 }
 
 .calendar-page__calendar {
