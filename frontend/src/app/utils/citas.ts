@@ -30,7 +30,21 @@ export function agendaDelDia<T extends Pick<Cita, "id" | "fechaHora">>(
   citas: T[],
   fecha: string
 ): { hora: string; citas: T[] }[] {
-  void citas;
-  void fecha;
-  return []; // TODO: pendiente de implementar (primero el test en rojo)
+  const delDia = citas
+    .filter((c) => getDateFromBackendDate(c.fechaHora) === fecha)
+    .sort((a, b) => getTimeFromBackendDate(a.fechaHora).localeCompare(getTimeFromBackendDate(b.fechaHora)));
+
+  const horaDe = (c: T) => Number(getTimeFromBackendDate(c.fechaHora).slice(0, 2));
+  let inicio = 9;
+  let fin = 20;
+  for (const c of delDia) {
+    inicio = Math.min(inicio, horaDe(c));
+    fin = Math.max(fin, horaDe(c));
+  }
+
+  const franjas: { hora: string; citas: T[] }[] = [];
+  for (let h = inicio; h <= fin; h += 1) {
+    franjas.push({ hora: `${String(h).padStart(2, "0")}:00`, citas: delDia.filter((c) => horaDe(c) === h) });
+  }
+  return franjas;
 }

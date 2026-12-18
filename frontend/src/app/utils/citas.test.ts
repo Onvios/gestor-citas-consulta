@@ -65,6 +65,7 @@ describe("agendaDelDia", () => {
 
   it("ignora las citas de otros días", () => {
     const agenda = agendaDelDia([cita(1, "2026-12-19T10:00:00")], "2026-12-18");
+    expect(agenda).toHaveLength(12);
     expect(agenda.every((f) => f.citas.length === 0)).toBe(true);
   });
 
