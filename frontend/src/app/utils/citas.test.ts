@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agendaDelDia, estaCobrada, horasOcupadas } from "./citas";
+import { agendaDelDia, estaCobrada, horasOcupadas, importe, pendienteDeCobro } from "./citas";
 
 describe("estaCobrada", () => {
   it("una cita con método de pago está cobrada", () => {
@@ -79,5 +79,40 @@ describe("agendaDelDia", () => {
   it("las canceladas también salen (se ven tachadas)", () => {
     const agenda = agendaDelDia([cita(1, "2026-12-18T11:00:00", "cancelada")], "2026-12-18");
     expect(agenda.find((f) => f.hora === "11:00")?.citas).toHaveLength(1);
+  });
+});
+
+describe("importe", () => {
+  it("acepta el precio como número o como texto (MySQL devuelve DECIMAL como texto)", () => {
+    expect(importe(60)).toBe(60);
+    expect(importe("70.50")).toBe(70.5);
+  });
+
+  it("un precio que no es un número cuenta como 0, para no romper las sumas", () => {
+    expect(importe("abc")).toBe(0);
+    expect(importe(Number.NaN)).toBe(0);
+  });
+});
+
+describe("pendienteDeCobro", () => {
+  const cita = (
+    precio: number | string,
+    estado: "realizadas" | "pendiente" | "cancelada",
+    metodoPago: "efectivo" | "tarjeta" | null
+  ) => ({ precio, estado, metodoPago });
+
+  it("suma solo las sesiones ya hechas que no tienen método de pago", () => {
+    const r = pendienteDeCobro([
+      cita(60, "realizadas", null),
+      cita("80", "realizadas", null),
+      cita(60, "realizadas", "tarjeta"), // cobrada
+      cita(60, "pendiente", null), // aún no ha pasado
+      cita(60, "cancelada", null), // cancelada: no se debe
+    ]);
+    expect(r).toEqual({ total: 140, sesiones: 2 });
+  });
+
+  it("sin citas pendientes devuelve 0 y 0 sesiones", () => {
+    expect(pendienteDeCobro([])).toEqual({ total: 0, sesiones: 0 });
   });
 });

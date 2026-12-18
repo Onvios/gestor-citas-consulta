@@ -48,3 +48,20 @@ export function agendaDelDia<T extends Pick<Cita, "id" | "fechaHora">>(
   }
   return franjas;
 }
+
+// Precio de una cita como número. MySQL devuelve DECIMAL como texto ("70.00"); lo que no es número cuenta 0.
+export function importe(precio: number | string): number {
+  const n = typeof precio === "string" ? Number(precio) : precio;
+  return Number.isNaN(n) ? 0 : n;
+}
+
+// Dinero de sesiones ya hechas que aún no se han cobrado (ni canceladas ni futuras).
+export function pendienteDeCobro(
+  citas: { precio: number | string; estado: Cita["estado"]; metodoPago?: Cita["metodoPago"] }[]
+): { total: number; sesiones: number } {
+  const sinCobrar = citas.filter((c) => c.estado === "realizadas" && !estaCobrada(c));
+  return {
+    total: sinCobrar.reduce((suma, c) => suma + importe(c.precio), 0),
+    sesiones: sinCobrar.length,
+  };
+}

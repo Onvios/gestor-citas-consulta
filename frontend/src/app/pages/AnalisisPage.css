@@ -110,3 +110,13 @@
         grid-column: span 1;
     }
 }
+/* Recharts pinta las etiquetas y la leyenda del color de cada porción.
+   El verde agua sobre blanco no llega a 4,5:1, así que el texto va en el color de texto normal
+   (el color de la serie ya lo indica el cuadradito de la leyenda). */
+.recharts-pie-label-text {
+    fill: var(--color-text);
+}
+
+.recharts-legend-item-text {
+    color: var(--color-text) !important;
+}
