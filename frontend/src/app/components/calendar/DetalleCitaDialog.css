@@ -1,0 +1,111 @@
+/* El <dialog> no lleva padding: así cualquier clic cuyo target sea el propio
+   <dialog> es un clic en el fondo (::backdrop), y no en el borde de la caja. */
+.detalle-cita {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 20px 50px rgba(24, 20, 30, 0.35);
+}
+
+/* Mismo fondo que ConfirmDialog, con el tinte de la paleta Lavanda */
+.detalle-cita::backdrop {
+  background: rgba(42, 38, 51, 0.45);
+}
+
+.detalle-cita__caja {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: calc(100vh - 80px);
+  padding: 22px;
+  box-sizing: border-box;
+}
+
+.detalle-cita__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.detalle-cita__cabecera h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.detalle-cita__cabecera span {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.detalle-cita__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.detalle-cita__contenido {
+  overflow: auto;
+}
+
+.detalle-cita__vacio {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.detalle-cita__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detalle-cita__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-soft);
+}
+
+.detalle-cita__datos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Doble clase a propósito: .calendar-appointment está en CalendarioPage.css, que se
+   carga después que este archivo, y con la misma especificidad ganaría su padding. */
+.detalle-cita .detalle-cita__hora {
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: default;
+}
+
+.detalle-cita__nombre {
+  font-weight: 700;
+}
+
+.detalle-cita__meta {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.detalle-cita__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
