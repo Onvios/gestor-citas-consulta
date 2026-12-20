@@ -34,6 +34,8 @@ export default function DetalleCitaDialog({
   const dialogo = useRef<HTMLDialogElement>(null);
   const botonCerrar = useRef<HTMLButtonElement>(null);
   const idTitulo = useId();
+  // ¿Empezó la pulsación en el fondo? (ver onPointerDown)
+  const pulsadoEnFondo = useRef(false);
 
   // Sincroniza el estado de React con el diálogo del navegador
   useEffect(() => {
@@ -59,8 +61,14 @@ export default function DetalleCitaDialog({
       }}
       // El <dialog> no se cierra solo al pulsar fuera. El fondo (::backdrop) cuenta
       // como el propio <dialog>; un clic dentro del contenido tiene otro target.
+      // Se mira dónde se PULSÓ y no solo dónde se soltó: si se arrastra desde dentro
+      // (por ejemplo, seleccionando texto) y se suelta en el fondo, el navegador lanza
+      // el click sobre el <dialog>, y eso no debe cerrarlo.
+      onPointerDown={(e) => {
+        pulsadoEnFondo.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onCerrar();
+        if (pulsadoEnFondo.current && e.target === e.currentTarget) onCerrar();
       }}
     >
       <div className="detalle-cita__caja">
