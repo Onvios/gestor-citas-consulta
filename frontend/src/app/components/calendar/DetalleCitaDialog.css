@@ -1,0 +1,196 @@
+/* El <dialog> no lleva padding: así cualquier clic cuyo target sea el propio
+   <dialog> es un clic en el fondo (::backdrop), y no en el borde de la caja. */
+.detalle-cita {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 20px 50px rgba(24, 20, 30, 0.35);
+}
+
+/* Mismo fondo que ConfirmDialog, con el tinte de la paleta Lavanda */
+.detalle-cita::backdrop {
+  background: rgba(42, 38, 51, 0.45);
+}
+
+.detalle-cita__caja {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: calc(100vh - 80px);
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+/* ---------- Cabecera ---------- */
+
+.detalle-cita__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.detalle-cita__cabecera h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.detalle-cita__subtitulo {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.detalle-cita__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Botones algo más pequeños que los de página: aquí hay varios juntos */
+.detalle-cita .detalle-cita__btn {
+  padding: 7px 16px;
+  font-size: 13px;
+}
+
+/* ---------- Lista de citas ---------- */
+
+.detalle-cita__contenido {
+  overflow: auto;
+}
+
+.detalle-cita__vacio {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.detalle-cita__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada cita: tarjeta con una franja de color a la izquierda.
+   La franja usa el mismo código de color que el calendario. */
+.detalle-cita__item {
+  --franja: var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 14px 20px;
+  border: 1px solid var(--color-border-soft);
+  border-left: 4px solid var(--franja);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.detalle-cita__item--presencial { --franja: var(--cita-presencial-bg); }
+.detalle-cita__item--online { --franja: var(--cita-online-border); }
+.detalle-cita__item--sin-cobrar { --franja: var(--cita-sincobrar-bg); }
+.detalle-cita__item--cobrada { --franja: var(--cita-realizada-border); }
+.detalle-cita__item--cancelada { --franja: var(--cita-cancelada-border); }
+
+.detalle-cita__resumen {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Hora grande y con cifras de ancho fijo: es lo primero que se busca */
+.detalle-cita__hora {
+  flex-shrink: 0;
+  min-width: 3.2em;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.detalle-cita__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.detalle-cita__nombre {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Tachado = cancelada, como en el calendario */
+.detalle-cita__nombre--cancelada {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.detalle-cita__meta {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+/* Etiqueta de estado: discreta, en texto */
+.detalle-cita__estado {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.detalle-cita__estado--aviso {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.detalle-cita__estado--suave {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.detalle-cita__estado--neutro {
+  background: var(--color-chip);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Acciones ---------- */
+
+.detalle-cita__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+/* Eliminar: solo texto, a la derecha y en el color de peligro.
+   Sigue siendo un <button> (Tab y Enter funcionan) y pide confirmación. */
+.detalle-cita__eliminar {
+  margin-left: auto;
+  padding: 7px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.detalle-cita__eliminar:hover {
+  text-decoration: underline;
+}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, CheckCircle2, XCircle, Pencil, Trash2, Download, RefreshCw } from "lucide-react";
+import { Plus, Download, RefreshCw } from "lucide-react";
 import type { Cita } from "../types";
 import SectionHeader from "../components/common/SectionHeader";
 import Button from "../components/common/Button";
@@ -7,10 +7,10 @@ import Card from "../components/common/Card";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import OpcionesRadio from "../components/common/OpcionesRadio";
 import AgendaDia from "../components/calendar/AgendaDia";
+import DetalleCitaDialog from "../components/calendar/DetalleCitaDialog";
 import EstadoOculto from "../components/calendar/EstadoOculto";
 import { claseDeEstado, tipoDeCita } from "../components/calendar/estadoCita";
 import { MESES, parseBackendDate, getTimeFromBackendDate, getDateFromBackendDate } from "../utils/format";
-import { estaCobrada } from "../utils/citas";
 import "./CalendarioPage.css";
 
 interface Props {
@@ -196,6 +196,13 @@ export default function CalendarioPage({
     setSelectedAppointment(cita);
   };
 
+  // Editar cierra el detalle, como Cobrar: el formulario de edición todavía no es un
+  // <dialog> y quedaría debajo del detalle (showModal lo pone por encima de cualquier z-index)
+  const handleEditCita = (cita: Cita) => {
+    cerrarDetalle();
+    onEditCita(cita);
+  };
+
   const handleCompleteCita = (id: number) => {
     onCompleteCita(id);
     setSelectedDate(null);
@@ -262,16 +269,18 @@ export default function CalendarioPage({
       ? citasPorDia.get(selectedDate) ?? []
       : [];
 
+  // Título del detalle: siempre la fecha ("Jueves, 17 de diciembre"). El nombre ya sale en la tarjeta de la cita.
+  // fechaDeClave() crea la fecha en hora local; new Date("YYYY-MM-DD") la leería en UTC.
   const selectedDateLabel = selectedAppointment
-    ? `Cita: ${selectedAppointment.identificador}`
+    ? fechaLarga(selectedAppointment.fechaHora)
     : selectedDate
-      ? new Intl.DateTimeFormat("es-ES", {
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      }).format(new Date(selectedDate))
-      : "Selecciona un día";
+      ? textoFecha(fechaDeClave(selectedDate))
+      : "";
+
+  // "2 citas"; con una sola cita abierta no aporta nada
+  const selectedSubtitulo = selectedAppointment
+    ? undefined
+    : `${selectedCitas.length} cita${selectedCitas.length === 1 ? "" : "s"}`;
 
   return (
     <div>
@@ -452,90 +461,18 @@ export default function CalendarioPage({
             </>
             )}
 
-            {selectedDate && (
-              <div
-                className="calendar-popup-overlay"
-                onClick={() => {
-                  setSelectedDate(null);
-                  setSelectedAppointment(null);
-                }}
-              >
-                <div className="calendar-popup" onClick={(event) => event.stopPropagation()}>
-                  <div className="calendar-popup__header">
-                    <div>
-                      <h3>{selectedDateLabel}</h3>
-                      <span>{selectedCitas.length} cita{selectedCitas.length === 1 ? "" : "s"}</span>
-                    </div>
-                    {vista === "mes" && (
-                      <Button variant="secondary" type="button" onClick={() => verAgendaDe(selectedDate)}>
-                        Ver agenda del día
-                      </Button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label="Cerrar"
-                      title="Cerrar"
-                      className="calendar-popup__close"
-                      onClick={() => {
-                        setSelectedDate(null);
-                        setSelectedAppointment(null);
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div className="calendar-popup__content">
-                    {selectedCitas.length === 0 ? (
-                      <p className="calendar-popup__empty">No hay citas para este día.</p>
-                    ) : (
-                      <div className="calendar-popup__list">
-                        {selectedCitas.map((cita) => {
-                          const tipoCita = tipoDeCita(cita);
-                          const estadoClass = claseDeEstado(cita);
-                          return (
-                          <div key={cita.id} className="calendar-popup__item">
-                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                              <div className={`calendar-appointment calendar-appointment--${tipoCita} ${estadoClass}`} style={{ padding: "4px 10px", fontSize: 12, minWidth: 0, flexShrink: 0 }}>
-                                {getTimeFromBackendDate(cita.fechaHora)}
-                              </div>
-                              <div>
-                                <div className="calendar-popup__title">{cita.identificador}</div>
-                                <div className="calendar-popup__meta">
-                                  {cita.tarifa} · {cita.ubicacion}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="calendar-popup__actions">
-                              <Button variant="secondary" type="button" aria-label="Editar" title="Editar" onClick={() => onEditCita(cita)}>
-                                <Pencil size={14} aria-hidden="true" />
-                              </Button>
-                              <Button variant="secondary" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => handleDeleteCita(cita)}>
-                                <Trash2 size={14} aria-hidden="true" />
-                              </Button>
-                              {/* Cobrar: abre el modal de efectivo / tarjeta */}
-                              {cita.estado !== "cancelada" && !estaCobrada(cita) && (
-                                <Button variant="secondary" type="button" aria-label="Cobrar" title="Cobrar" onClick={() => handleCompleteCita(cita.id)}>
-                                  <CheckCircle2 size={14} aria-hidden="true" />
-                                </Button>
-                              )}
-                              {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
-                              {cita.estado !== "cancelada" && (
-                                <Button variant="secondary" type="button" aria-label="Cancelar cita" title="Cancelar cita" onClick={() => handleCancelCita(cita)}>
-                                  <XCircle size={14} aria-hidden="true" />
-                                </Button>
-                              )}
-                            </div>
-                          </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
+            <DetalleCitaDialog
+              open={selectedDate !== null}
+              titulo={selectedDateLabel}
+              subtitulo={selectedSubtitulo}
+              citas={selectedCitas}
+              onVerAgenda={vista === "mes" && selectedDate ? () => verAgendaDe(selectedDate) : undefined}
+              onCerrar={cerrarDetalle}
+              onEditar={handleEditCita}
+              onEliminar={handleDeleteCita}
+              onCobrar={(cita) => handleCompleteCita(cita.id)}
+              onCancelar={handleCancelCita}
+            />
           </div>
         </div>
       </Card>
