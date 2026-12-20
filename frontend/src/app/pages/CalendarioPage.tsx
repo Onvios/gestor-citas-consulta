@@ -269,16 +269,18 @@ export default function CalendarioPage({
       ? citasPorDia.get(selectedDate) ?? []
       : [];
 
+  // Título del detalle: siempre la fecha ("Jueves, 17 de diciembre"). El nombre ya sale en la tarjeta de la cita.
+  // fechaDeClave() crea la fecha en hora local; new Date("YYYY-MM-DD") la leería en UTC.
   const selectedDateLabel = selectedAppointment
-    ? `Cita: ${selectedAppointment.identificador}`
+    ? fechaLarga(selectedAppointment.fechaHora)
     : selectedDate
-      ? new Intl.DateTimeFormat("es-ES", {
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      }).format(new Date(selectedDate))
-      : "Selecciona un día";
+      ? textoFecha(fechaDeClave(selectedDate))
+      : "";
+
+  // "2 citas"; con una sola cita abierta no aporta nada
+  const selectedSubtitulo = selectedAppointment
+    ? undefined
+    : `${selectedCitas.length} cita${selectedCitas.length === 1 ? "" : "s"}`;
 
   return (
     <div>
@@ -462,6 +464,7 @@ export default function CalendarioPage({
             <DetalleCitaDialog
               open={selectedDate !== null}
               titulo={selectedDateLabel}
+              subtitulo={selectedSubtitulo}
               citas={selectedCitas}
               onVerAgenda={vista === "mes" && selectedDate ? () => verAgendaDe(selectedDate) : undefined}
               onCerrar={cerrarDetalle}

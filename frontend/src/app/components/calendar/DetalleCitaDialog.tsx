@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef } from "react";
 import type { Cita } from "../../types";
-import Button from "../common/Button";
-import { claseDeEstado, tipoDeCita } from "./estadoCita";
-import { getTimeFromBackendDate } from "../../utils/format";
-import { estaCobrada } from "../../utils/citas";
+import { tipoDeCita } from "./estadoCita";
+import { formatCurrency, getTimeFromBackendDate } from "../../utils/format";
+import { estaCobrada, importe } from "../../utils/citas";
 import "./DetalleCitaDialog.css";
 
 interface Props {
   open: boolean;
   titulo: string;
+  subtitulo?: string; // p. ej. "2 citas"; se omite cuando el detalle es de una sola cita
   citas: Cita[];
   onVerAgenda?: () => void; // solo en la vista Mes: abrir ese día en la vista Día
   onCerrar: () => void;
@@ -18,11 +18,30 @@ interface Props {
   onCancelar: (cita: Cita) => void;
 }
 
+// Estado en texto (el color de la franja solo se ve; esto se lee).
+// "tono" elige el color de la etiqueta en DetalleCitaDialog.css.
+function etiquetaDeEstado(cita: Cita): { texto: string; tono: "aviso" | "neutro" | "suave" } {
+  if (cita.estado === "cancelada") return { texto: "Cancelada", tono: "neutro" };
+  if (estaCobrada(cita)) return { texto: cita.metodoPago === "tarjeta" ? "Cobrada con tarjeta" : "Cobrada en efectivo", tono: "suave" };
+  if (cita.estado === "realizadas") return { texto: "Sin cobrar", tono: "aviso" };
+  return { texto: "Pendiente", tono: "suave" };
+}
+
+// Color de la franja izquierda: el mismo código que en el calendario (el estado manda sobre la modalidad)
+function claseDeFranja(cita: Cita): string {
+  if (cita.estado === "cancelada") return "detalle-cita__item--cancelada";
+  if (cita.estado === "realizadas") {
+    return estaCobrada(cita) ? "detalle-cita__item--cobrada" : "detalle-cita__item--sin-cobrar";
+  }
+  return `detalle-cita__item--${tipoDeCita(cita)}`;
+}
+
 // Detalle de un día o de una cita, con el <dialog> nativo de HTML (como ConfirmDialog).
 // showModal() da gratis: Escape, el foco atrapado dentro y el resto de la página inactivo.
 export default function DetalleCitaDialog({
   open,
   titulo,
+  subtitulo,
   citas,
   onVerAgenda,
   onCerrar,
@@ -72,68 +91,70 @@ export default function DetalleCitaDialog({
       }}
     >
       <div className="detalle-cita__caja">
-        <div className="detalle-cita__cabecera">
+        <header className="detalle-cita__cabecera">
           <div>
             <h3 id={idTitulo}>{titulo}</h3>
-            <span>
-              {citas.length} cita{citas.length === 1 ? "" : "s"}
-            </span>
+            {subtitulo && <p className="detalle-cita__subtitulo">{subtitulo}</p>}
           </div>
           <div className="detalle-cita__botones">
             {onVerAgenda && (
-              <Button variant="secondary" type="button" onClick={onVerAgenda}>
+              <button type="button" className="btn btn--secondary detalle-cita__btn" onClick={onVerAgenda}>
                 Ver agenda del día
-              </Button>
+              </button>
             )}
-            <button ref={botonCerrar} type="button" className="btn btn--secondary" onClick={onCerrar}>
+            <button ref={botonCerrar} type="button" className="btn btn--secondary detalle-cita__btn" onClick={onCerrar}>
               Cerrar
             </button>
           </div>
-        </div>
+        </header>
 
         <div className="detalle-cita__contenido">
           {citas.length === 0 ? (
             <p className="detalle-cita__vacio">No hay citas para este día.</p>
           ) : (
             <ul className="detalle-cita__lista">
-              {citas.map((cita) => (
-                <li key={cita.id} className="detalle-cita__item">
-                  <div className="detalle-cita__datos">
-                    <div
-                      className={`calendar-appointment calendar-appointment--${tipoDeCita(cita)} ${claseDeEstado(cita)} detalle-cita__hora`}
-                    >
-                      {getTimeFromBackendDate(cita.fechaHora)}
-                    </div>
-                    <div>
-                      <div className="detalle-cita__nombre">{cita.identificador}</div>
-                      <div className="detalle-cita__meta">
-                        {cita.tarifa} · {cita.ubicacion}
+              {citas.map((cita) => {
+                const cancelada = cita.estado === "cancelada";
+                const cobrable = !cancelada && !estaCobrada(cita);
+                const estado = etiquetaDeEstado(cita);
+                return (
+                  <li key={cita.id} className={`detalle-cita__item ${claseDeFranja(cita)}`}>
+                    <div className="detalle-cita__resumen">
+                      <span className="detalle-cita__hora">{getTimeFromBackendDate(cita.fechaHora)}</span>
+                      <div className="detalle-cita__datos">
+                        <span className={`detalle-cita__nombre${cancelada ? " detalle-cita__nombre--cancelada" : ""}`}>
+                          {cita.identificador}
+                        </span>
+                        <span className="detalle-cita__meta">
+                          {cita.tarifa} · {cita.ubicacion} · {formatCurrency(importe(cita.precio))}
+                        </span>
                       </div>
+                      <span className={`detalle-cita__estado detalle-cita__estado--${estado.tono}`}>{estado.texto}</span>
                     </div>
-                  </div>
 
-                  <div className="detalle-cita__acciones">
-                    <Button variant="secondary" type="button" onClick={() => onEditar(cita)}>
-                      Editar
-                    </Button>
-                    <Button variant="secondary" type="button" onClick={() => onEliminar(cita)}>
-                      Eliminar
-                    </Button>
-                    {/* Cobrar: abre el modal de efectivo / tarjeta */}
-                    {cita.estado !== "cancelada" && !estaCobrada(cita) && (
-                      <Button variant="secondary" type="button" onClick={() => onCobrar(cita)}>
-                        Cobrar
-                      </Button>
-                    )}
-                    {/* Cancelar: cualquier cita que no esté ya cancelada, cobrada o no */}
-                    {cita.estado !== "cancelada" && (
-                      <Button variant="secondary" type="button" onClick={() => onCancelar(cita)}>
-                        Cancelar cita
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
+                    <div className="detalle-cita__acciones">
+                      {/* Cobrar va primero y destacado: es lo que pide acción */}
+                      {cobrable && (
+                        <button type="button" className="btn btn--primary detalle-cita__btn" onClick={() => onCobrar(cita)}>
+                          Cobrar
+                        </button>
+                      )}
+                      <button type="button" className="btn btn--secondary detalle-cita__btn" onClick={() => onEditar(cita)}>
+                        Editar
+                      </button>
+                      {!cancelada && (
+                        <button type="button" className="btn btn--secondary detalle-cita__btn" onClick={() => onCancelar(cita)}>
+                          Cancelar cita
+                        </button>
+                      )}
+                      {/* Eliminar, apartado y sin relleno: es la acción que menos se usa y la única irreversible */}
+                      <button type="button" className="detalle-cita__eliminar" onClick={() => onEliminar(cita)}>
+                        Eliminar
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
